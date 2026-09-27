@@ -1,0 +1,37 @@
+/* Página inicial (antes do login) */
+
+/* ================= LANDING ================= */
+#landingScreen{
+  position:fixed;inset:0;background:var(--bg);overflow-y:auto;z-index:100;
+  display:flex;flex-direction:column;
+}
+.landing-topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:20px 32px;flex-shrink:0;
+}
+.landing-topbar .brand{display:flex;align-items:center;gap:9px;font-family:'Fraunces',serif;font-style:italic;font-size:19px;color:var(--primary);}
+.landing-hero{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:30px 24px 50px;max-width:640px;margin:0 auto;
+}
+.landing-hero h1{
+  font-family:'Fraunces',serif;font-style:italic;font-weight:600;
+  font-size:clamp(30px,5vw,50px);color:var(--title);margin:0 0 16px;line-height:1.15;
+}
+.landing-hero p{font-size:16px;color:var(--secondary);max-width:480px;margin:0 auto 28px;line-height:1.6;}
+.landing-cta-row{display:flex;flex-direction:column;align-items:center;gap:12px;}
+.landing-demo-links{font-size:13px;color:var(--secondary);}
+.landing-demo-links button{background:none;border:none;color:var(--rose-dark);font-weight:700;cursor:pointer;font-size:13px;padding:0;font-family:inherit;}
+.landing-demo-links button:hover{text-decoration:underline;}
+.landing-features{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:20px;
+  max-width:900px;margin:0 auto;padding:0 24px 60px;width:100%;
+}
+.landing-feature{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px 22px;}
+.landing-feature .lf-icon{width:32px;height:32px;color:var(--rose-dark);margin-bottom:12px;}
+.landing-feature h3{font-size:15px;color:var(--title);margin:0 0 6px;font-weight:700;}
+.landing-feature p{font-size:13px;color:var(--secondary);margin:0;line-height:1.55;}
+@media (max-width:760px){
+  .landing-features{grid-template-columns:1fr;}
+  .landing-topbar{padding:16px 20px;}
+}

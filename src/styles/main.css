@@ -1,0 +1,10 @@
+/* Ponto de entrada do CSS. A ordem importa (as regras de baixo vencem). */
+@import './base.css';
+@import './landing.css';
+@import './forms.css';
+@import './layout.css';
+@import './components.css';
+@import './schedule.css';
+@import './pages.css';
+@import './responsive.css';
+@import './crew.css';

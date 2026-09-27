@@ -1,0 +1,30 @@
+/* Ajustes para celular/tela pequena */
+
+/* ---------- Responsive ---------- */
+@media (max-width:860px){
+  .sidebar{
+    position:fixed;left:0;top:0;bottom:0;z-index:300;
+    transform:translateX(-100%);transition:transform .2s ease;
+    box-shadow:var(--shadow-lg);
+  }
+  .sidebar.open{transform:translateX(0);}
+  .hamburger{display:flex;align-items:center;justify-content:center;}
+  .stat-grid{grid-template-columns:1fr 1fr;}
+  .week-grid{grid-template-columns:1fr;}
+  .row-2, .row-3{grid-template-columns:1fr;}
+  .content{padding:18px 16px 50px;}
+  .topbar{padding:14px 16px;}
+  .topheader{padding:10px 12px;gap:10px;}
+  .topheader-brand{display:none;}
+  .topheader-search{max-width:none;}
+  .sched-toolbar{flex-direction:column;align-items:flex-start;}
+  .month-cell{min-height:64px;}
+  .time-grid-hours{width:42px;}
+  .tg-hour{font-size:9.5px;}
+}
+.sidebar-scrim{
+  display:none;position:fixed;inset:0;background:rgba(0,0,0,0.35);z-index:290;
+}
+.sidebar-scrim.show{display:block;}
+
+:focus-visible{outline:2px solid var(--rose);outline-offset:2px;}

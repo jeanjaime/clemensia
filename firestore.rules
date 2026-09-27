@@ -1,0 +1,12 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // PONTO DE PARTIDA: só quem fez login (contas criadas por vocês no Firebase Auth)
+    // consegue ler e escrever. Sem login, nada passa.
+    // Próximo passo recomendado: limitar o que a equipe de limpeza (role "cleaner")
+    // pode alterar — ver README, seção "Segurança".
+    match /{document=**} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}

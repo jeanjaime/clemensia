@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Clemensia</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2052%2052%22%3E%3Crect%20width%3D%2252%22%20height%3D%2252%22%20rx%3D%2212%22%20fill%3D%22%23FBF7F1%22/%3E%3Cg%20stroke%3D%22%232E3D34%22%20stroke-width%3D%222%22%20fill%3D%22none%22%3E%3Cellipse%20cx%3D%2226%22%20cy%3D%2214%22%20rx%3D%225%22%20ry%3D%2210%22/%3E%3Cellipse%20cx%3D%2226%22%20cy%3D%2214%22%20rx%3D%225%22%20ry%3D%2210%22%20transform%3D%22rotate%2872%2026%2026%29%22/%3E%3Cellipse%20cx%3D%2226%22%20cy%3D%2214%22%20rx%3D%225%22%20ry%3D%2210%22%20transform%3D%22rotate%28144%2026%2026%29%22/%3E%3Cellipse%20cx%3D%2226%22%20cy%3D%2214%22%20rx%3D%225%22%20ry%3D%2210%22%20transform%3D%22rotate%28216%2026%2026%29%22/%3E%3Cellipse%20cx%3D%2226%22%20cy%3D%2214%22%20rx%3D%225%22%20ry%3D%2210%22%20transform%3D%22rotate%28288%2026%2026%29%22/%3E%3C/g%3E%3Ccircle%20cx%3D%2226%22%20cy%3D%2226%22%20r%3D%223.2%22%20fill%3D%22%23C17B82%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,500;1,600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/src/styles/main.css">
+</head>
+<body>
+
+<!-- ================= LANDING ================= -->
+<div id="landingScreen">
+  <div class="landing-topbar">
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <g stroke="#2E3D34" stroke-width="1.6">
+          <ellipse cx="26" cy="14" rx="5" ry="10"/>
+          <ellipse cx="26" cy="14" rx="5" ry="10" transform="rotate(72 26 26)"/>
+          <ellipse cx="26" cy="14" rx="5" ry="10" transform="rotate(144 26 26)"/>
+          <ellipse cx="26" cy="14" rx="5" ry="10" transform="rotate(216 26 26)"/>
+          <ellipse cx="26" cy="14" rx="5" ry="10" transform="rotate(288 26 26)"/>
+        </g>
+        <circle cx="26" cy="26" r="2.6" fill="#C17B82"/>
+      </svg>
+      Clemensia
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="showLoginFromLanding()">Sign in</button>
+  </div>
+
+  <div class="landing-hero">
+    <h1>The calm behind the clean.</h1>
+    <p>Schedule, staff, and clients for your cleaning business, all in one place that's actually pleasant to open every day.</p>
+    <div class="landing-cta-row">
+      <button class="btn btn-primary" onclick="showLoginFromLanding()" style="padding:13px 30px;font-size:14.5px;">Sign in</button>
+      <div class="landing-demo-links">Just exploring? <button onclick="enterDemo('admin')">Preview as admin</button> · <button onclick="enterDemo('cleaner')">Preview as crew</button></div>
+    </div>
+  </div>
+
+  <div class="landing-features">
+    <div class="landing-feature">
+      <svg class="lf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+      <h3>One schedule, every view</h3>
+      <p>Day, week, month, or a flat list, whichever way you think about your week.</p>
+    </div>
+    <div class="landing-feature">
+      <svg class="lf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M9 18h6"/></svg>
+      <h3>Built for the field</h3>
+      <p>Your crew get a simple phone view: today's jobs, access notes, tips, and payday, in their own language.</p>
+    </div>
+    <div class="landing-feature">
+      <svg class="lf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.2" fill="currentColor" stroke="none"/></svg>
+      <h3>Tag it your way</h3>
+      <p>Color-code appointments with your own labels, not someone else's defaults.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ================= LOGIN ================= -->
+<div id="loginScreen">
+  <div class="login-card">
+    <button type="button" class="link-btn" style="margin-bottom:14px;" onclick="showLandingFromLogin()">← Back</button>
+    <div style="display:flex;align-items:center;justify-content:center;gap:9px;margin-bottom:2px;">
+      <svg width="30" height="30" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <g stroke="#2E3D34" stroke-width="1.5">
+          <ellipse cx="26" cy="14" rx="5" ry="10"/>
+          <ellipse cx="26" cy="14" rx="5" ry="10" transform="rotate(72 26 26)"/>
+          <ellipse cx="26" cy="14" rx="5" ry="10" transform="rotate(144 26 26)"/>
+          <ellipse cx="26" cy="14" rx="5" ry="10" transform="rotate(216 26 26)"/>
+          <ellipse cx="26" cy="14" rx="5" ry="10" transform="rotate(288 26 26)"/>
+        </g>
+        <circle cx="26" cy="26" r="2.6" fill="#C17B82"/>
+      </svg>
+      <p class="wordmark brand-serif" style="margin:0;">Clemensia</p>
+    </div>
+    <h2 class="login-heading">Sign in</h2>
+    <div id="loginError"></div>
+    <form id="loginForm">
+      <div class="field">
+        <label for="loginEmail">Email</label>
+        <input type="email" id="loginEmail" placeholder="email@example.com" autocomplete="username" required>
+      </div>
+      <div class="field">
+        <label for="loginPassword">Password</label>
+        <input type="password" id="loginPassword" placeholder="Password" autocomplete="current-password" required>
+      </div>
+      <label class="remember-row" for="rememberMe">
+        <input type="checkbox" id="rememberMe" checked> Remember me
+      </label>
+      <button type="submit" class="btn btn-primary btn-block" id="loginBtn">Sign in</button>
+    </form>
+    <div class="login-links">
+      <button type="button" class="link-btn" onclick="handleForgotPassword()">Forgot your password?</button>
+      <span class="login-hint">Need an account? Ask your admin to add you.</span>
+    </div>
+
+    <div class="demo-divider"><span>Just exploring?</span></div>
+    <div class="demo-buttons">
+      <button type="button" class="btn btn-ghost btn-sm" onclick="enterDemo('admin')">Preview as admin</button>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="enterDemo('cleaner')">Preview as crew</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="app">
+  <div class="topheader">
+    <div class="topheader-left">
+      <button class="hamburger" onclick="toggleSidebar(true)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+      <svg width="24" height="24" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <g stroke="#2E3D34" stroke-width="1.6">
+          <ellipse cx="26" cy="14" rx="5" ry="10"/>
+          <ellipse cx="26" cy="14" rx="5" ry="10" transform="rotate(72 26 26)"/>
+          <ellipse cx="26" cy="14" rx="5" ry="10" transform="rotate(144 26 26)"/>
+          <ellipse cx="26" cy="14" rx="5" ry="10" transform="rotate(216 26 26)"/>
+          <ellipse cx="26" cy="14" rx="5" ry="10" transform="rotate(288 26 26)"/>
+        </g>
+        <circle cx="26" cy="26" r="2.6" fill="#C17B82"/>
+      </svg>
+      <span class="topheader-brand">Clemensia</span>
+    </div>
+    <div class="topheader-search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input id="globalSearch" placeholder="Search clients…" autocomplete="off" oninput="onGlobalSearch(this.value)" onfocus="onGlobalSearch(this.value)">
+      <div class="global-search-results" id="globalSearchResults"></div>
+    </div>
+    <div class="topheader-right">
+      <div class="user-chip" onclick="handleSignOut()">
+        <div class="avatar" id="userAvatar" style="background:var(--secondary);">?</div>
+        <div>
+          <div class="name" id="userName">&nbsp;</div>
+          <div class="role" id="userRole">&nbsp;</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="shell">
+    <div class="sidebar-scrim" id="sidebarScrim" onclick="toggleSidebar(false)"></div>
+    <aside class="sidebar" id="sidebar">
+      <div class="nav-group">
+        <div class="nav-item active" data-page="dashboard" onclick="navigateTo('dashboard')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+          Dashboard
+        </div>
+        <div class="nav-item" data-page="schedule" onclick="navigateTo('schedule')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+          Schedule
+        </div>
+        <div class="nav-item" data-page="clients" onclick="navigateTo('clients')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20c0-3.6 2.9-6.2 6.5-6.2s6.5 2.6 6.5 6.2"/><circle cx="17.5" cy="8.5" r="2.6"/><path d="M16 13.8c2.7.3 4.7 2.4 5 5.2"/></svg>
+          Clients
+        </div>
+        <div class="nav-item" data-page="staff" onclick="navigateTo('staff')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.3"/><path d="M5.5 17c.6-2 2-3 3.5-3s2.9 1 3.5 3M14.5 9h4M14.5 13h4"/></svg>
+          Staff
+        </div>
+      </div>
+
+      <div class="nav-divider"></div>
+
+      <div class="nav-group">
+        <div class="nav-item" data-page="leads" onclick="navigateTo('leads')" title="Phase 2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8l9 6 9-6"/><rect x="3" y="5" width="18" height="14" rx="2"/></svg>
+          Leads
+          <span class="nav-dot"></span>
+        </div>
+        <div class="nav-item" data-page="quotes" onclick="navigateTo('quotes')" title="Phase 2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg>
+          Quotes
+          <span class="nav-dot"></span>
+        </div>
+        <div class="nav-item" data-page="invoices" onclick="navigateTo('invoices')" title="Phase 3">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+          Invoices
+          <span class="nav-dot"></span>
+        </div>
+      </div>
+
+      <div class="nav-spacer"></div>
+
+      <div class="nav-group">
+        <div class="nav-item" data-page="settings" onclick="navigateTo('settings')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.34 1.87l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.7 1.7 0 00-1.87-.34 1.7 1.7 0 00-1 1.55V21a2 2 0 01-4 0v-.09a1.7 1.7 0 00-1-1.55 1.7 1.7 0 00-1.87.34l-.06.06a2 2 0 11-2.83-2.83l.06-.06A1.7 1.7 0 004.6 15a1.7 1.7 0 00-1.55-1H3a2 2 0 010-4h.09A1.7 1.7 0 004.6 9a1.7 1.7 0 00-.34-1.87l-.06-.06a2 2 0 112.83-2.83l.06.06A1.7 1.7 0 009 4.6a1.7 1.7 0 001-1.55V3a2 2 0 014 0v.09a1.7 1.7 0 001 1.55 1.7 1.7 0 001.87-.34l.06-.06a2 2 0 112.83 2.83l-.06.06A1.7 1.7 0 0019 9c.14.36.5 1 1.55 1H21a2 2 0 010 4h-.09a1.7 1.7 0 00-1.51 1z"/></svg>
+          Settings
+        </div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div class="topbar">
+        <div>
+          <h1 id="pageTitle">Dashboard</h1>
+          <div class="sub" id="pageSub">Overview of today's operations</div>
+        </div>
+        <button class="btn btn-primary btn-sm" id="pageActionBtn" style="display:none;"></button>
+      </div>
+
+      <div class="content" id="content">
+        <!-- Pages injected here by app.js -->
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= CREW PORTAL ================= -->
+<div id="crewApp" style="display:none;">
+  <div class="crew-shell">
+    <div class="crew-topbar">
+      <div class="crew-brand">
+        <svg width="20" height="20" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <g stroke="rgba(255,255,255,0.85)" stroke-width="1.8">
+            <ellipse cx="26" cy="14" rx="5" ry="10"/>
+            <ellipse cx="26" cy="14" rx="5" ry="10" transform="rotate(72 26 26)"/>
+            <ellipse cx="26" cy="14" rx="5" ry="10" transform="rotate(144 26 26)"/>
+            <ellipse cx="26" cy="14" rx="5" ry="10" transform="rotate(216 26 26)"/>
+            <ellipse cx="26" cy="14" rx="5" ry="10" transform="rotate(288 26 26)"/>
+          </g>
+          <circle cx="26" cy="26" r="2.6" fill="#C17B82"/>
+        </svg>
+        Clemensia
+      </div>
+      <div class="crew-lang">
+        <button class="lang-pill" data-lang="en" onclick="setCrewLanguage('en')">EN</button>
+        <button class="lang-pill" data-lang="es" onclick="setCrewLanguage('es')">ES</button>
+        <button class="lang-pill" data-lang="pt" onclick="setCrewLanguage('pt')">PT</button>
+      </div>
+    </div>
+    <div class="crew-content" id="crewContent"></div>
+    <button class="crew-signout" id="crewSignoutBtn" onclick="handleSignOut()">Sign out</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- Modal host -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modalBox"></div>
+</div>
+
+<!-- Job side-panel host (appointments) -->
+<div class="job-panel-overlay" id="jobPanelOverlay">
+  <div class="job-panel" id="jobPanelBox"></div>
+</div>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
