@@ -1,15 +1,30 @@
 /* Agendamento: seletor de horário e disponibilidade da equipe */
 import { getDocs, query, where } from 'firebase/firestore';
 import { openModal } from '../../components/ui.js';
-import { jobsCol } from '../../firebase.js';
+import { docsWithIds, jobsCol } from '../../firebase.js';
 import { staffAvailColor, state } from '../../state.js';
 import { escapeHtml, fmtTime, initials, pad, xIcon } from '../../utils/format.js';
 
 /* ---- Crew availability (used inside the job panel) ---- */
 function timeToMin(t){ if(!t) return null; const [h,m]=t.split(':').map(Number); return h*60+m; }
-const AVAIL_DAY_START = 6*60, AVAIL_DAY_END = 20*60;
+const AVAIL_DAY_START = 6*60, AVAIL_DAY_END = 20*60, NOON = 12*60;
 
-/* ---- Custom time picker (15-min steps, shows duration on End) ---- */
+function jobOverlaps(j, startMin, endMin){
+  const s0 = timeToMin(j.startTime), e0 = timeToMin(j.endTime);
+  if(s0==null || e0==null) return false;
+  return s0 < endMin && e0 > startMin;
+}
+function busyHalves(jobs, staffId){
+  const theirJobs = jobs.filter(j=>(j.staffIds||[]).includes(staffId));
+  const spans = theirJobs.map(j=>[timeToMin(j.startTime), timeToMin(j.endTime)]);
+  return {
+    busyMorning: spans.some(([s0,e0])=> s0!=null && s0<NOON && e0>AVAIL_DAY_START),
+    busyAfternoon: spans.some(([s0,e0])=> e0!=null && e0>NOON && s0<AVAIL_DAY_END)
+  };
+}
+
+/* ---- Custom time picker (15-min steps, shows duration on End) ----
+   Used by the job form (prefix "jf") and the reschedule modal (prefix "rs"). */
 const TIME_PICKER_START = 6*60, TIME_PICKER_END = 21*60;
 function minToHHMM(min){ return pad(Math.floor(min/60))+':'+pad(min%60); }
 function formatDuration(totalMin){
@@ -19,56 +34,49 @@ function formatDuration(totalMin){
   if(m>0) parts.push(`${m} min${m!==1?'s':''}`);
   return parts.length ? parts.join(' ') : '0 mins';
 }
-function buildTimeOptions(field){
-  const startVal = document.getElementById('jf-start')?.value;
+function buildTimeOptions(prefix, field){
+  const startVal = document.getElementById(prefix+'-start')?.value;
   const startMin = (field==='end' && startVal) ? timeToMin(startVal) : null;
-  const currentVal = document.getElementById('jf-'+field)?.value;
+  const currentVal = document.getElementById(prefix+'-'+field)?.value;
   let html = '';
   for(let m=TIME_PICKER_START; m<=TIME_PICKER_END; m+=15){
     const hhmm = minToHHMM(m);
-    let durHtml = '';
-    if(startMin!=null && m>startMin){
-      durHtml = `<span class="to-dur">(${formatDuration(m-startMin)})</span>`;
-    }
-    html += `<div class="time-opt ${hhmm===currentVal?'selected':''}" onclick="selectTimeOption('${field}','${hhmm}')">
+    const durHtml = (startMin!=null && m>startMin) ? `<span class="to-dur">(${formatDuration(m-startMin)})</span>` : '';
+    html += `<div class="time-opt ${hhmm===currentVal?'selected':''}" onclick="selectTimeOption('${prefix}','${field}','${hhmm}')">
       <span>${fmtTime(hhmm)}</span>${durHtml}
     </div>`;
   }
   return html;
 }
-window.toggleTimeDropdown = function(field){
+window.toggleTimeDropdown = function(prefix, field){
   const other = field==='start' ? 'end' : 'start';
-  const otherDd = document.getElementById('jf-'+other+'-dropdown');
-  if(otherDd) otherDd.classList.remove('open');
-  const dd = document.getElementById('jf-'+field+'-dropdown');
+  document.getElementById(prefix+'-'+other+'-dropdown')?.classList.remove('open');
+  const dd = document.getElementById(prefix+'-'+field+'-dropdown');
   if(dd.classList.contains('open')){ dd.classList.remove('open'); return; }
-  dd.innerHTML = buildTimeOptions(field);
+  dd.innerHTML = buildTimeOptions(prefix, field);
   dd.classList.add('open');
-  const sel = dd.querySelector('.time-opt.selected');
-  if(sel) sel.scrollIntoView({ block:'center' });
+  dd.querySelector('.time-opt.selected')?.scrollIntoView({ block:'center' });
 };
-window.selectTimeOption = function(field, hhmm){
-  document.getElementById('jf-'+field).value = hhmm;
-  document.getElementById('jf-'+field+'-display').value = fmtTime(hhmm);
-  document.getElementById('jf-'+field+'-dropdown').classList.remove('open');
-  refreshCrewAvailability();
+window.selectTimeOption = function(prefix, field, hhmm){
+  document.getElementById(prefix+'-'+field).value = hhmm;
+  document.getElementById(prefix+'-'+field+'-display').value = fmtTime(hhmm);
+  document.getElementById(prefix+'-'+field+'-dropdown').classList.remove('open');
+  if(prefix==='jf') refreshCrewAvailability();
 };
 document.addEventListener('click', (e)=>{
-  ['jf-start','jf-end','rs-start','rs-end'].forEach(prefix=>{
-    const dd = document.getElementById(prefix+'-dropdown');
-    const input = document.getElementById(prefix+'-display');
+  ['jf-start','jf-end','rs-start','rs-end'].forEach(id=>{
+    const dd = document.getElementById(id+'-dropdown');
+    const input = document.getElementById(id+'-display');
     if(dd && input && !dd.contains(e.target) && e.target!==input){
       dd.classList.remove('open');
     }
   });
 });
-function availPct(min){ return Math.max(0, Math.min(100, ((min-AVAIL_DAY_START)/(AVAIL_DAY_END-AVAIL_DAY_START))*100)); }
 
 async function fetchJobsForDate(dateISO){
   if(state.demoMode) return state.demoJobs.filter(j=>j.date===dateISO);
   try{
-    const snap = await getDocs(query(jobsCol, where('date','==',dateISO)));
-    return snap.docs.map(d=>({id:d.id, ...d.data()}));
+    return docsWithIds(await getDocs(query(jobsCol, where('date','==',dateISO))));
   }catch(e){ console.error('availability lookup', e); return []; }
 }
 
@@ -78,12 +86,7 @@ async function checkStaffConflicts(dateISO, startTime, endTime, staffIds, exclud
   const jobsThatDay = (await fetchJobsForDate(dateISO)).filter(j=>j.id!==excludeId);
   const conflicts = [];
   staffIds.forEach(sid=>{
-    const hit = jobsThatDay.find(j=>{
-      if(!(j.staffIds||[]).includes(sid)) return false;
-      const s0 = timeToMin(j.startTime), e0 = timeToMin(j.endTime);
-      if(s0==null || e0==null) return false;
-      return s0 < newEnd && e0 > newStart;
-    });
+    const hit = jobsThatDay.find(j=>(j.staffIds||[]).includes(sid) && jobOverlaps(j, newStart, newEnd));
     if(hit){
       const s = state.staff.find(x=>x.id===sid);
       conflicts.push({ name: s ? s.name : 'Someone', job: hit });
@@ -94,33 +97,19 @@ async function checkStaffConflicts(dateISO, startTime, endTime, staffIds, exclud
 
 async function computeAvailableCrewList(){
   const dateEl = document.getElementById('jf-date');
-  const startEl = document.getElementById('jf-start');
-  const endEl = document.getElementById('jf-end');
   if(!dateEl) return { morningFree:0, afternoonFree:0, availableStaff:[] };
 
-  const dateISO = dateEl.value;
-  const newStartMin = timeToMin(startEl.value);
-  const newEndMin = timeToMin(endEl.value);
-  const excludeId = state._jobFormEditingId;
-
-  const jobsThatDay = (await fetchJobsForDate(dateISO)).filter(j=>j.id!==excludeId);
+  const newStartMin = timeToMin(document.getElementById('jf-start').value);
+  const newEndMin = timeToMin(document.getElementById('jf-end').value);
+  const jobsThatDay = (await fetchJobsForDate(dateEl.value)).filter(j=>j.id!==state._jobFormEditingId);
   const activeStaff = state.staff.filter(s=>s.role==='cleaner' && s.active!==false).sort((a,b)=>a.name.localeCompare(b.name));
 
-  function hasConflict(staffId){
-    if(newStartMin==null || newEndMin==null) return false;
-    return jobsThatDay.some(j=>{
-      if(!(j.staffIds||[]).includes(staffId)) return false;
-      const s0 = timeToMin(j.startTime), e0 = timeToMin(j.endTime);
-      if(s0==null || e0==null) return false;
-      return s0 < newEndMin && e0 > newStartMin;
-    });
-  }
+  const hasConflict = staffId => newStartMin!=null && newEndMin!=null &&
+    jobsThatDay.some(j=>(j.staffIds||[]).includes(staffId) && jobOverlaps(j, newStartMin, newEndMin));
 
   let morningFree = 0, afternoonFree = 0;
   activeStaff.forEach(s=>{
-    const theirJobs = jobsThatDay.filter(j=>(j.staffIds||[]).includes(s.id));
-    const busyMorning = theirJobs.some(j=>{ const s0=timeToMin(j.startTime), e0=timeToMin(j.endTime); return s0!=null && s0<12*60 && e0>AVAIL_DAY_START; });
-    const busyAfternoon = theirJobs.some(j=>{ const s0=timeToMin(j.startTime), e0=timeToMin(j.endTime); return e0!=null && e0>12*60 && s0<AVAIL_DAY_END; });
+    const { busyMorning, busyAfternoon } = busyHalves(jobsThatDay, s.id);
     if(!busyMorning) morningFree++;
     if(!busyAfternoon) afternoonFree++;
   });
@@ -175,4 +164,4 @@ window.toggleCrewSelectRow = function(staffId){
 };
 
 
-export { AVAIL_DAY_END, AVAIL_DAY_START, TIME_PICKER_END, TIME_PICKER_START, checkStaffConflicts, formatDuration, minToHHMM, refreshCrewAvailability, timeToMin };
+export { busyHalves, checkStaffConflicts, formatDuration, refreshCrewAvailability, timeToMin };

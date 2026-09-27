@@ -24,7 +24,6 @@ window.selectGlobalSearchResult = function(clientId){
   const input = document.getElementById('globalSearch');
   input.value = '';
   document.getElementById('globalSearchResults').classList.remove('show');
-  navigateTo('clients');
   openClientDetail(clientId);
 };
 document.addEventListener('click', (e)=>{

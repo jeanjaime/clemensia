@@ -1,12 +1,11 @@
 /* Modo demonstração (dados de exemplo, sem Firebase) */
-import { showToast } from '../components/ui.js';
-import { loadDashboardStats } from '../data/live-data.js';
+import { showScreen, showToast } from '../components/ui.js';
+import { refreshJobData } from '../data/live-data.js';
 import { DEFAULT_OPTIONS_MENU_SETTINGS } from './appointments/job-actions.js';
-import { applyDarkModePreference } from './auth.js';
+import { applyDarkModePreference, renderUserChip } from './auth.js';
 import { loadCrewData } from './crew-portal.js';
-import { loadScheduleView } from './schedule/schedule.js';
-import { staffAvailColor, state, tagsWithIds } from '../state.js';
-import { addDays, initials, toISO } from '../utils/format.js';
+import { resetSessionState, state, tagsWithIds } from '../state.js';
+import { addDays, toISO } from '../utils/format.js';
 
 /* ---------------- Demo mode (no Firebase needed) ---------------- */
 function buildDemoData(){
@@ -176,62 +175,43 @@ const jobs = [
 
 window.enterDemo = function(role){
   const data = buildDemoData();
-  state.demoMode = true;
-  state.staff = data.staff;
-  state.clients = data.clients;
-  state.properties = data.properties;
-  state.demoJobs = data.jobs;
-  state.demoTasks = data.tasks;
-  state.demoTags = data.tags;
-  state.tags = data.tags;
-  state.demoPayroll = data.payroll;
-  state.demoTaxRate = data.taxRate;
-  state.demoNotes = data.notes || [];
-  state.taxName = data.taxName || '';
-  state.demoDiscounts = data.discounts || [];
-  state.discounts = state.demoDiscounts;
-  state.optionsMenuSettings = { ...DEFAULT_OPTIONS_MENU_SETTINGS };
-  state.taxRate = data.taxRate;
-
-  document.getElementById('landingScreen').style.display = 'none';
-  document.getElementById('loginScreen').style.display = 'none';
+  Object.assign(state, {
+    demoMode: true,
+    staff: data.staff,
+    clients: data.clients,
+    properties: data.properties,
+    tags: data.tags,
+    demoJobs: data.jobs,
+    demoTasks: data.tasks,
+    demoNotes: data.notes,
+    demoPayroll: data.payroll,
+    demoDiscounts: data.discounts,
+    discounts: data.discounts,
+    taxRate: data.taxRate,
+    taxName: data.taxName,
+    optionsMenuSettings: { ...DEFAULT_OPTIONS_MENU_SETTINGS }
+  });
 
   if(role==='cleaner'){
     state.staffDoc = data.staff.find(s=>s.name==='Rosa Mora');
     state.crewLang = state.staffDoc.language || 'es';
     applyDarkModePreference(state.staffDoc.darkMode);
-    document.getElementById('app').style.display = 'none';
-    document.getElementById('crewApp').style.display = 'block';
+    showScreen('crew');
     loadCrewData();
   }else{
     state.staffDoc = data.staff.find(s=>s.name==='Ellen Cruz');
     applyDarkModePreference(state.staffDoc.darkMode);
-    const av = document.getElementById('userAvatar');
-    av.textContent = initials(state.staffDoc.name);
-    av.style.background = staffAvailColor(state.staffDoc);
-    document.getElementById('userName').textContent = state.staffDoc.name;
-    document.getElementById('userRole').textContent = state.staffDoc.role;
-    document.getElementById('crewApp').style.display = 'none';
-    document.getElementById('app').style.display = 'flex';
-    loadScheduleView();
-    loadDashboardStats();
+    renderUserChip();
+    showScreen('app');
+    refreshJobData();
     navigateTo('dashboard');
     showToast('Exploring with sample data, nothing here is saved for real');
   }
 };
 
 function exitDemo(){
-  state.demoMode = false;
-  state.staff = []; state.clients = []; state.properties = [];
-  state.weekJobs = []; state.demoJobs = []; state.demoTasks = []; state.demoPayroll = null; state.demoNotes = [];
-  state.discounts = []; state.demoDiscounts = []; state.taxName = '';
-  state.tags = []; state.demoTags = [];
-  state.jobNotes = []; state.customerNotes = [];
-  state.dashboardStats = null; state.clientDetailId = null; state.staffDoc = null;
-  document.getElementById('app').style.display = 'none';
-  document.getElementById('crewApp').style.display = 'none';
-  document.getElementById('loginScreen').style.display = 'none';
-  document.getElementById('landingScreen').style.display = 'flex';
+  resetSessionState();
+  showScreen('landing');
 }
 
 

@@ -2,7 +2,7 @@
 import { addDoc, deleteDoc, doc, getDocs, orderBy, query, serverTimestamp, updateDoc, where } from 'firebase/firestore';
 import { statusBadgeClient } from '../components/shared.js';
 import { closeModal, customConfirm, openModal, showToast } from '../components/ui.js';
-import { clientsCol, db, jobsCol, propertiesCol } from '../firebase.js';
+import { clientsCol, db, docsWithIds, jobsCol, propertiesCol } from '../firebase.js';
 import { state, tagBadge } from '../state.js';
 import { escapeHtml, fmtMoney, renderMapEmbed, uid, xIcon } from '../utils/format.js';
 
@@ -98,8 +98,7 @@ async function loadClientHistory(clientId){
     return;
   }
   try{
-    const snap = await getDocs(query(jobsCol, where('clientId','==',clientId), orderBy('date','desc')));
-    render(snap.docs.map(d=>({id:d.id, ...d.data()})));
+    render(docsWithIds(await getDocs(query(jobsCol, where('clientId','==',clientId), orderBy('date','desc')))));
   }catch(e){
     body.innerHTML = `<p style="font-size:13px;color:var(--error);">Could not load history — you may need to create a Firestore index, check the browser console for a link.</p>`;
   }

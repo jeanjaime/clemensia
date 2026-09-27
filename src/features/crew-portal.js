@@ -3,9 +3,9 @@ import { doc, getDoc, getDocs, query, updateDoc, where } from 'firebase/firestor
 import { renderNotePhotoStrip } from '../components/note-photos.js';
 import { showToast } from '../components/ui.js';
 import { renderHomeDetailsSummary } from './appointments/job-actions.js';
-import { db, jobsCol, notesCol } from '../firebase.js';
+import { db, docsWithIds, jobsCol, notesCol } from '../firebase.js';
 import { T, completedTagId, state } from '../state.js';
-import { addDays, escapeHtml, fmtMoney, fmtTime, parseISO, startOfWeek, toISO } from '../utils/format.js';
+import { addDays, byStartTime, escapeHtml, fmtMoney, fmtTime, parseISO, startOfWeek, toISO } from '../utils/format.js';
 
 /* ---------------- Crew portal ---------------- */
 window.setCrewLanguage = async function(lang){
@@ -28,10 +28,12 @@ async function loadCrewData(){
   const wkStart = startOfWeek(new Date());
   const wkEnd = addDays(wkStart, 6);
 
+  const sumTips = jobs => jobs.reduce((sum,j)=>sum+(Number(j.tip)||0), 0);
+
   if(state.demoMode){
     const mine = state.demoJobs.filter(j=>(j.staffIds||[]).includes(staffId));
-    state.crewJobsToday = mine.filter(j=>j.date===todayISO).sort((a,b)=>(a.startTime||'').localeCompare(b.startTime||''));
-    state.crewTipsWeek = mine.filter(j=>j.date>=toISO(wkStart) && j.date<=toISO(wkEnd)).reduce((sum,j)=>sum+(Number(j.tip)||0), 0);
+    state.crewJobsToday = mine.filter(j=>j.date===todayISO).sort(byStartTime);
+    state.crewTipsWeek = sumTips(mine.filter(j=>j.date>=toISO(wkStart) && j.date<=toISO(wkEnd)));
     state.payroll = state.demoPayroll;
     await loadCrewJobNotes();
     renderCrewPortal();
@@ -44,13 +46,24 @@ async function loadCrewData(){
       getDocs(query(jobsCol, where('staffIds','array-contains', staffId), where('date','>=', toISO(wkStart)), where('date','<=', toISO(wkEnd)))),
       getDoc(doc(db,'settings','payroll'))
     ]);
-    state.crewJobsToday = todaySnap.docs.map(d=>({id:d.id, ...d.data()})).sort((a,b)=>(a.startTime||'').localeCompare(b.startTime||''));
-    const weekJobs = weekSnap.docs.map(d=>({id:d.id, ...d.data()}));
-    state.crewTipsWeek = weekJobs.reduce((sum,j)=>sum+(Number(j.tip)||0), 0);
+    state.crewJobsToday = docsWithIds(todaySnap).sort(byStartTime);
+    state.crewTipsWeek = sumTips(docsWithIds(weekSnap));
     state.payroll = paySnap.exists() ? paySnap.data() : null;
+    await loadCrewJobRefs();
   }catch(e){ console.error('crew data — you may need a Firestore index, check console for a link', e); }
   await loadCrewJobNotes();
   renderCrewPortal();
+}
+/* Crew members don't run the admin listeners, so fetch only the clients/properties of today's jobs. */
+async function loadCrewJobRefs(){
+  const fetchByIds = async (col, ids)=>{
+    const snaps = await Promise.all([...new Set(ids.filter(Boolean))].map(id=>getDoc(doc(db, col, id))));
+    return snaps.filter(s=>s.exists()).map(s=>({ id:s.id, ...s.data() }));
+  };
+  [state.clients, state.properties] = await Promise.all([
+    fetchByIds('clients', state.crewJobsToday.map(j=>j.clientId)),
+    fetchByIds('properties', state.crewJobsToday.map(j=>j.propertyId))
+  ]);
 }
 async function loadCrewJobNotes(){
   if(state.demoMode){
@@ -60,18 +73,17 @@ async function loadCrewJobNotes(){
     });
     return;
   }
+  const publicNotes = (field, value, scope)=>
+    getDocs(query(notesCol, where('scope','==',scope), where(field,'==',value), where('visibility','==','public'))).then(docsWithIds);
   await Promise.all(state.crewJobsToday.map(async j=>{
     try{
-      const queries = [
-        getDocs(query(notesCol, where('scope','==','appointment'), where('jobId','==',j.id), where('visibility','==','public'))),
-        getDocs(query(notesCol, where('scope','==','customer'), where('clientId','==',j.clientId), where('visibility','==','public')))
-      ];
-      if(j.seriesId) queries.push(getDocs(query(notesCol, where('scope','==','appointment'), where('seriesId','==',j.seriesId), where('visibility','==','public'))));
-      const results = await Promise.all(queries);
-      const apptA = results[0].docs.map(d=>({id:d.id, ...d.data()}));
-      const apptB = j.seriesId ? results[2].docs.map(d=>({id:d.id, ...d.data()})) : [];
-      j._publicApptNotes = [...apptA, ...apptB];
-      j._publicCustNotes = results[1].docs.map(d=>({id:d.id, ...d.data()}));
+      const [byJob, byClient, bySeries] = await Promise.all([
+        publicNotes('jobId', j.id, 'appointment'),
+        publicNotes('clientId', j.clientId, 'customer'),
+        j.seriesId ? publicNotes('seriesId', j.seriesId, 'appointment') : []
+      ]);
+      j._publicApptNotes = [...byJob, ...bySeries];
+      j._publicCustNotes = byClient;
     }catch(e){ console.error('crew notes — you may need a Firestore index, check console for a link', e); j._publicApptNotes=[]; j._publicCustNotes=[]; }
   }));
 }
@@ -137,46 +149,34 @@ function renderCrewPortal(){
   `;
 }
 
-window.crewMarkComplete = async function(jobId){
-  const cTagId = completedTagId();
+async function updateCrewJob(jobId, changes){
   if(state.demoMode){
     const dj = state.demoJobs.find(x=>x.id===jobId);
-    if(dj) dj.tagId = cTagId;
-    const j = state.crewJobsToday.find(x=>x.id===jobId);
-    if(j) j.tagId = cTagId;
-    renderCrewPortal();
-    return;
+    if(dj) Object.assign(dj, changes);
+  }else{
+    await updateDoc(doc(db,'jobs',jobId), changes);
   }
+  const j = state.crewJobsToday.find(x=>x.id===jobId);
+  if(j) Object.assign(j, changes);
+}
+window.crewMarkComplete = async function(jobId){
   try{
-    await updateDoc(doc(db,'jobs',jobId), { tagId: cTagId });
-    const j = state.crewJobsToday.find(x=>x.id===jobId);
-    if(j) j.tagId = cTagId;
+    await updateCrewJob(jobId, { tagId: completedTagId() });
     renderCrewPortal();
   }catch(e){ console.error(e); showToast('Could not save'); }
 };
-window.crewAddTip = function(jobId){
+window.crewAddTip = async function(jobId){
   const t = T();
   const raw = prompt(t.enterTip);
   if(raw===null) return;
   const num = Number(raw);
   if(isNaN(num) || num<0){ showToast('—'); return; }
-  if(state.demoMode){
-    const dj = state.demoJobs.find(x=>x.id===jobId);
-    if(dj) dj.tip = num;
-    const j = state.crewJobsToday.find(x=>x.id===jobId);
-    if(j) j.tip = num;
+  try{
+    await updateCrewJob(jobId, { tip:num });
     state.crewTipsWeek += num;
     renderCrewPortal();
     showToast(t.tipSaved);
-    return;
-  }
-  updateDoc(doc(db,'jobs',jobId), { tip:num }).then(()=>{
-    const j = state.crewJobsToday.find(x=>x.id===jobId);
-    if(j) j.tip = num;
-    state.crewTipsWeek += num;
-    renderCrewPortal();
-    showToast(t.tipSaved);
-  }).catch(e=>{ console.error(e); showToast('Could not save'); });
+  }catch(e){ console.error(e); showToast('Could not save'); }
 };
 
 

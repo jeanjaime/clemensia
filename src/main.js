@@ -1,5 +1,5 @@
-/* Ponto de entrada do JavaScript: carrega o CSS e todos os módulos do app. */
-import './styles/main.css';
+/* Ponto de entrada do JavaScript: carrega todos os módulos do app.
+   O CSS entra pelo <link> no index.html (carrega antes do JS, sem "piscar" sem estilo). */
 import './firebase.js';
 import './state.js';
 import './utils/format.js';

@@ -1,10 +1,10 @@
 /* Agenda: visão diária (grade de horários + disponibilidade) */
 import { emptyState } from '../../components/shared.js';
 import { openModal } from '../../components/ui.js';
-import { AVAIL_DAY_END, AVAIL_DAY_START, timeToMin } from '../appointments/crew-availability.js';
+import { busyHalves, timeToMin } from '../appointments/crew-availability.js';
 import { renderTasksBanner } from './tasks.js';
 import { getJobAccentColors } from './week-view.js';
-import { experienceInfo, findTag, isOfficeRole, staffAvailColor, state } from '../../state.js';
+import { experienceInfo, isOfficeRole, staffAvailColor, state } from '../../state.js';
 import { escapeHtml, fmtTime, initials, pad, toISO, xIcon } from '../../utils/format.js';
 
 /* ---- Day view (staff columns + tasks banner) ---- */
@@ -51,9 +51,7 @@ function computeTeamAvailStatus(){
   const officeStaff = state.staff.filter(s=>isOfficeRole(s.role) && s.active!==false);
   let morningFree = 0, afternoonFree = 0;
   const cleanerStatus = cleaners.map(s=>{
-    const theirJobs = state.dayJobs.filter(j=>(j.staffIds||[]).includes(s.id));
-    const busyMorning = theirJobs.some(j=>{ const s0=timeToMin(j.startTime), e0=timeToMin(j.endTime); return s0!=null && s0<12*60 && e0>AVAIL_DAY_START; });
-    const busyAfternoon = theirJobs.some(j=>{ const s0=timeToMin(j.startTime), e0=timeToMin(j.endTime); return e0!=null && e0>12*60 && s0<AVAIL_DAY_END; });
+    const { busyMorning, busyAfternoon } = busyHalves(state.dayJobs, s.id);
     if(!busyMorning) morningFree++;
     if(!busyAfternoon) afternoonFree++;
     return { s, busyMorning, busyAfternoon, fullyBusy: busyMorning && busyAfternoon };
@@ -153,7 +151,6 @@ function renderTimeGridJob(it){
   const client = state.clients.find(c=>c.id===j.clientId);
   const prop = state.properties.find(p=>p.id===j.propertyId);
   const crew = (j.staffIds||[]).map(id=>state.staff.find(s=>s.id===id)).filter(Boolean);
-  const tag = findTag(j.tagId);
   const { accentColor, accentBg } = getJobAccentColors(j);
 
   const top = Math.max(0, (it.start-DAY_GRID_START)/60*HOUR_HEIGHT);

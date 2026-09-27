@@ -1,13 +1,12 @@
 /* Agendamento: formulário de criar/editar, salvar e excluir */
-import { addDoc, deleteDoc, doc, getDocs, query, updateDoc, where, writeBatch } from 'firebase/firestore';
+import { deleteDoc, doc, getDocs, query, updateDoc, where, writeBatch } from 'firebase/firestore';
 import { closeJobPanel, closeModal, customConfirm, openJobPanel, openModal, showToast } from '../../components/ui.js';
-import { loadDashboardStats } from '../../data/live-data.js';
+import { refreshJobData } from '../../data/live-data.js';
 import { checkStaffConflicts, refreshCrewAvailability } from './crew-availability.js';
 import { findCachedJob, renderJobViewPanel } from './job-view.js';
 import { renderClientPicker, renderTagPicker } from './pickers.js';
 import { computeJobPricing } from './pricing.js';
 import { renderPetsField, renderStepperField, renderVacuumFields } from '../clients.js';
-import { loadScheduleView } from '../schedule/schedule.js';
 import { db, jobsCol } from '../../firebase.js';
 import { activeTagId, state } from '../../state.js';
 import { addDays, addMonths, escapeHtml, fmtMoney, fmtMoney2, fmtTime, parseISO, toISO, uid, xIcon } from '../../utils/format.js';
@@ -18,9 +17,6 @@ function renderJobEditPanel(j, presetDate){
   state._jobFormSelectedStaff = j ? [...(j.staffIds||[])] : [];
   const pricing = computeJobPricing(j || {});
   state._jobFormExtraItems = pricing.extraItems.map(it=>({...it}));
-  state._jobFormNotePhotos = j ? [...(j.notePhotos||[])] : [];
-  const initialClient = j?.clientId ? state.clients.find(c=>c.id===j.clientId) : null;
-  state._jobFormCustomerPhotos = initialClient ? [...(initialClient.notePhotos||[])] : [];
   const initialProp = j?.propertyId ? state.properties.find(p=>p.id===j.propertyId) : null;
 
   openJobPanel(`
@@ -39,13 +35,13 @@ function renderJobEditPanel(j, presetDate){
         <div class="field time-field">
           <label>Start</label>
           <input type="hidden" id="jf-start" value="${j?.startTime||'09:00'}">
-          <input type="text" id="jf-start-display" readonly value="${fmtTime(j?.startTime||'09:00')}" onclick="toggleTimeDropdown('start')">
+          <input type="text" id="jf-start-display" readonly value="${fmtTime(j?.startTime||'09:00')}" onclick="toggleTimeDropdown('jf','start')">
           <div class="time-dropdown" id="jf-start-dropdown"></div>
         </div>
         <div class="field time-field">
           <label>End</label>
           <input type="hidden" id="jf-end" value="${j?.endTime||'11:00'}">
-          <input type="text" id="jf-end-display" readonly value="${fmtTime(j?.endTime||'11:00')}" onclick="toggleTimeDropdown('end')">
+          <input type="text" id="jf-end-display" readonly value="${fmtTime(j?.endTime||'11:00')}" onclick="toggleTimeDropdown('jf','end')">
           <div class="time-dropdown" id="jf-end-dropdown"></div>
         </div>
       </div>
@@ -79,7 +75,7 @@ function renderJobEditPanel(j, presetDate){
           </div>` : ''}
           <div class="pricing-row"><span>Discount</span><input type="number" id="pf-discount" min="0" value="${Math.max(0,pricing.discount)}" oninput="recalcPricingTotal()"></div>
           <div class="pricing-row"><span>Overcharge</span><input type="number" id="pf-overcharge" min="0" value="${pricing.overcharge}" oninput="recalcPricingTotal()"></div>
-          <div class="pricing-row"><span>${state.taxName || 'Tax'}</span><span style="font-weight:700;color:var(--title);">${state.taxRate}%</span><input type="hidden" id="pf-tax-rate" value="${state.taxRate}"></div>
+          <div class="pricing-row"><span>${escapeHtml(state.taxName || 'Tax')}</span><span style="font-weight:700;color:var(--title);">${state.taxRate}%</span><input type="hidden" id="pf-tax-rate" value="${state.taxRate}"></div>
           <div class="pricing-total-row"><span>Total</span><span id="pf-total-display">${fmtMoney2(pricing.total)}</span></div>
         </div>
       </div>
@@ -148,83 +144,85 @@ window.removeExtraItem = function(idx){
   document.getElementById('pf-extra-items').innerHTML = renderExtraItemsRows();
   recalcPricingTotal();
 };
+function readPricingForm(extraItems){
+  const num = id => Number(document.getElementById(id)?.value)||0;
+  return computeJobPricing({
+    servicePrice: num('pf-service-price'),
+    extraItems: extraItems || state._jobFormExtraItems,
+    discount: num('pf-discount'),
+    overcharge: num('pf-overcharge'),
+    taxRate: num('pf-tax-rate')
+  });
+}
 window.recalcPricingTotal = function(){
-  const servicePrice = Number(document.getElementById('pf-service-price')?.value)||0;
-  const discount = Number(document.getElementById('pf-discount')?.value)||0;
-  const overcharge = Number(document.getElementById('pf-overcharge')?.value)||0;
-  const taxRate = Number(document.getElementById('pf-tax-rate')?.value)||0;
-  const itemsTotal = state._jobFormExtraItems.reduce((s,it)=>s+(Number(it.amount)||0),0);
-  const subtotal = servicePrice + itemsTotal;
-  const afterDiscount = Math.max(0, subtotal+overcharge-discount);
-  const taxAmount = afterDiscount*(taxRate/100);
-  const total = afterDiscount+taxAmount;
   const el = document.getElementById('pf-total-display');
-  if(el) el.textContent = fmtMoney2(total);
-  return total;
+  if(el) el.textContent = fmtMoney2(readPricingForm().total);
 };
 window.applyDiscountPreset = function(){
-  const presetId = document.getElementById('pf-discount-preset').value;
-  const discEl = document.getElementById('pf-discount');
-  const overEl = document.getElementById('pf-overcharge');
-  if(!presetId){ return; }
-  const preset = state.discounts.find(d=>d.id===presetId);
+  const preset = state.discounts.find(d=>d.id===document.getElementById('pf-discount-preset').value);
   if(!preset) return;
-  const servicePrice = Number(document.getElementById('pf-service-price')?.value)||0;
-  const itemsTotal = state._jobFormExtraItems.reduce((s,it)=>s+(Number(it.amount)||0),0);
-  const subtotal = servicePrice + itemsTotal;
+  const { subtotal } = readPricingForm();
   const amount = preset.type==='percent' ? subtotal*(preset.value/100) : preset.value;
-  if(preset.direction==='surcharge'){ overEl.value = Math.round(amount*100)/100; }
-  else{ discEl.value = Math.round(amount*100)/100; }
+  document.getElementById(preset.direction==='surcharge' ? 'pf-overcharge' : 'pf-discount').value = Math.round(amount*100)/100;
   recalcPricingTotal();
 };
 
+
+function readHomeDetailsForm(){
+  const val = id => document.getElementById(id).value;
+  return {
+    bedrooms: Number(val('jf-home-bed'))||0,
+    bathrooms: Number(val('jf-home-bath'))||0,
+    sqft: Number(val('jf-home-sqft'))||0,
+    hasPets: val('jf-home-pets-hasPets')==='yes',
+    petsAmount: Number(val('jf-home-pets-amount'))||1,
+    petsType: val('jf-home-pets-type'),
+    vacuumSource: val('jf-home-vacuum-source'),
+    vacuumQuality: val('jf-home-vacuum-quality'),
+    vacuumPower: val('jf-home-vacuum-power')
+  };
+}
+function recurrenceDates(startISO, recurrence, count){
+  const base = parseISO(startISO);
+  const step = {
+    weekly: i=>addDays(base, 7*i),
+    biweekly: i=>addDays(base, 14*i),
+    monthly: i=>addMonths(base, i)
+  }[recurrence];
+  return Array.from({ length: count }, (_, i)=>toISO(step(i)));
+}
 
 window.saveJob = async function(id){
   const clientId = document.getElementById('jf-client').value;
   const propertyId = document.getElementById('jf-property').value;
   if(!clientId){ showToast('Pick a client'); return; }
   const staffIds = state._jobFormSelectedStaff.slice();
-  const checkDate = document.getElementById('jf-date').value;
-  const checkStart = document.getElementById('jf-start').value;
-  const checkEnd = document.getElementById('jf-end').value;
-  const conflicts = await checkStaffConflicts(checkDate, checkStart, checkEnd, staffIds, id);
+  const date = document.getElementById('jf-date').value;
+  const startTime = document.getElementById('jf-start').value;
+  const endTime = document.getElementById('jf-end').value;
+  const conflicts = await checkStaffConflicts(date, startTime, endTime, staffIds, id);
   if(conflicts.length){
     const names = [...new Set(conflicts.map(c=>c.name))].join(', ');
     const proceed = await customConfirm(`${names} ${conflicts.length>1?'were':'was'} just booked for an overlapping time by someone else. Save anyway and double-book?`, {danger:true, confirmLabel:'Save anyway'});
     if(!proceed) return;
   }
-  const servicePrice = Number(document.getElementById('pf-service-price').value)||0;
-  const discount = Number(document.getElementById('pf-discount').value)||0;
-  const overcharge = Number(document.getElementById('pf-overcharge').value)||0;
-  const taxRate = Number(document.getElementById('pf-tax-rate').value)||0;
-  const extraItems = state._jobFormExtraItems.filter(it=>(it.label && it.label.trim()) || it.amount);
-  const itemsTotal = extraItems.reduce((s,it)=>s+(Number(it.amount)||0),0);
-  const afterDiscount = Math.max(0, servicePrice+itemsTotal+overcharge-discount);
-  const total = afterDiscount + afterDiscount*(taxRate/100);
+  const pricing = readPricingForm(state._jobFormExtraItems.filter(it=>(it.label && it.label.trim()) || it.amount));
   const base = {
-    clientId, propertyId,
-    date: document.getElementById('jf-date').value,
-    startTime: document.getElementById('jf-start').value,
-    endTime: document.getElementById('jf-end').value,
+    clientId, propertyId, date, startTime, endTime,
     serviceType: document.getElementById('jf-service').value,
     staffIds,
-    servicePrice, extraItems, discount, overcharge, taxRate,
+    servicePrice: pricing.servicePrice,
+    extraItems: pricing.extraItems,
+    discount: pricing.discount,
+    overcharge: pricing.overcharge,
+    taxRate: pricing.taxRate,
     taxName: state.taxName || '',
-    price: Math.round(total*100)/100,
+    price: Math.round(pricing.total*100)/100,
     tagId: document.getElementById('jf-tag').value
   };
+
   if(propertyId && document.getElementById('jf-home-bed')){
-    const homeDetails = {
-      bedrooms: Number(document.getElementById('jf-home-bed').value)||0,
-      bathrooms: Number(document.getElementById('jf-home-bath').value)||0,
-      sqft: Number(document.getElementById('jf-home-sqft').value)||0,
-      hasPets: document.getElementById('jf-home-pets-hasPets').value==='yes',
-      petsAmount: Number(document.getElementById('jf-home-pets-amount').value)||1,
-      petsType: document.getElementById('jf-home-pets-type').value,
-      vacuumSource: document.getElementById('jf-home-vacuum-source').value,
-      vacuumQuality: document.getElementById('jf-home-vacuum-quality').value,
-      vacuumPower: document.getElementById('jf-home-vacuum-power').value
-    };
+    const homeDetails = readHomeDetailsForm();
     if(state.demoMode){
       const propObj = state.properties.find(p=>p.id===propertyId);
       if(propObj) Object.assign(propObj, homeDetails);
@@ -233,72 +231,61 @@ window.saveJob = async function(id){
     }
   }
 
-  if(state.demoMode){
-    if(id){
-      const j = state.demoJobs.find(x=>x.id===id);
-      if(j) Object.assign(j, base);
-      showToast('Job updated (demo)');
-      loadScheduleView();
-      loadDashboardStats();
-      if(j) renderJobViewPanel(j); else closeJobPanel();
-      return;
-    }else{
-      const recurrence = document.getElementById('jf-recurrence')?.value || 'none';
-      if(recurrence==='none'){
-        state.demoJobs.push({ id: uid('job'), tip:null, ...base });
-      }else{
-        const n = Math.min(52, Math.max(1, Number(document.getElementById('jf-occurrences').value)||1));
-        const seriesId = uid('series');
-        const baseDate = parseISO(base.date);
-        for(let i=0;i<n;i++){
-          const jobDate = i===0 ? baseDate : (recurrence==='weekly' ? addDays(baseDate,7*i) : recurrence==='biweekly' ? addDays(baseDate,14*i) : addMonths(baseDate,i));
-          state.demoJobs.push({ id: uid('job'), tip:null, ...base, date: toISO(jobDate), seriesId, recurrence });
-        }
-      }
-      showToast('Job scheduled (demo)');
-    }
-    closeJobPanel();
-    loadScheduleView();
-    loadDashboardStats();
-    return;
-  }
-
+  const demo = state.demoMode ? ' (demo)' : '';
   try{
     if(id){
       const existing = findCachedJob(id);
-      await updateDoc(doc(db,'jobs',id), base);
-      showToast('Job updated');
-      loadScheduleView();
-      loadDashboardStats();
+      await updateJobFields(id, base);
+      showToast('Job updated'+demo);
+      refreshJobData();
       renderJobViewPanel({ ...(existing||{}), ...base, id });
       return;
-    }else{
-      const recurrence = document.getElementById('jf-recurrence')?.value || 'none';
-      if(recurrence==='none'){
-        await addDoc(jobsCol, base);
-      }else{
-        const n = Math.min(52, Math.max(1, Number(document.getElementById('jf-occurrences').value)||1));
-        const seriesId = uid('series');
-        const batch = writeBatch(db);
-        const baseDate = parseISO(base.date);
-        for(let i=0;i<n;i++){
-          const jobDate = i===0 ? baseDate : (recurrence==='weekly' ? addDays(baseDate,7*i) : recurrence==='biweekly' ? addDays(baseDate,14*i) : addMonths(baseDate,i));
-          const ref = doc(jobsCol);
-          batch.set(ref, { ...base, date: toISO(jobDate), seriesId, recurrence });
-        }
-        await batch.commit();
-      }
-      showToast('Job scheduled');
     }
+    const recurrence = document.getElementById('jf-recurrence')?.value || 'none';
+    let newJobs = [base];
+    if(recurrence!=='none'){
+      const count = Math.min(52, Math.max(1, Number(document.getElementById('jf-occurrences').value)||1));
+      const seriesId = uid('series');
+      newJobs = recurrenceDates(base.date, recurrence, count).map(d=>({ ...base, date:d, seriesId, recurrence }));
+    }
+    if(state.demoMode){
+      newJobs.forEach(j=>state.demoJobs.push({ id: uid('job'), tip:null, ...j }));
+    }else{
+      const batch = writeBatch(db);
+      newJobs.forEach(j=>batch.set(doc(jobsCol), j));
+      await batch.commit();
+    }
+    showToast('Job scheduled'+demo);
     closeJobPanel();
-    loadScheduleView();
-    loadDashboardStats();
+    refreshJobData();
   }catch(e){ console.error(e); showToast('Could not save — check Firebase config'); }
 };
+
+/* ---- Shared write helpers (demo mode edits the in-memory list instead of Firestore) ---- */
+async function updateJobFields(id, changes){
+  if(state.demoMode){
+    const j = state.demoJobs.find(x=>x.id===id);
+    if(j) Object.assign(j, changes);
+    return;
+  }
+  await updateDoc(doc(db,'jobs',id), changes);
+}
+async function deleteSeriesFrom(seriesId, fromDate){
+  if(state.demoMode){
+    state.demoJobs = state.demoJobs.filter(j=>!(j.seriesId===seriesId && j.date>=fromDate));
+    return;
+  }
+  const snap = await getDocs(query(jobsCol, where('seriesId','==',seriesId), where('date','>=',fromDate)));
+  const batch = writeBatch(db);
+  snap.docs.forEach(d=>batch.delete(d.ref));
+  await batch.commit();
+}
+
 let _deleteJobResolve = null;
 function confirmDeleteJob(seriesId){
   return new Promise(resolve=>{
     _deleteJobResolve = resolve;
+    const onDismiss = ()=>resolve('cancel');
     if(!seriesId){
       openModal(`
         <div class="modal-head"><h3>Delete appointment?</h3><button class="modal-close" onclick="resolveDeleteJobChoice('cancel')">${xIcon()}</button></div>
@@ -306,7 +293,7 @@ function confirmDeleteJob(seriesId){
         <div class="modal-foot">
           <button class="btn btn-ghost" onclick="resolveDeleteJobChoice('cancel')">Cancel</button>
           <button class="btn btn-danger" onclick="resolveDeleteJobChoice('this')">Delete</button>
-        </div>`);
+        </div>`, null, onDismiss);
     }else{
       openModal(`
         <div class="modal-head"><h3>Delete recurring appointment</h3><button class="modal-close" onclick="resolveDeleteJobChoice('cancel')">${xIcon()}</button></div>
@@ -315,48 +302,27 @@ function confirmDeleteJob(seriesId){
           <button class="btn btn-ghost" onclick="resolveDeleteJobChoice('cancel')">Cancel</button>
           <button class="btn btn-danger" onclick="resolveDeleteJobChoice('this')">Just this visit</button>
           <button class="btn btn-danger" onclick="resolveDeleteJobChoice('future')">This &amp; future visits</button>
-        </div>`);
+        </div>`, null, onDismiss);
     }
   });
 }
 window.resolveDeleteJobChoice = function(choice){
-  closeModal();
   if(_deleteJobResolve){ _deleteJobResolve(choice); _deleteJobResolve = null; }
+  closeModal();
 };
 window.deleteJob = async function(id, seriesId, fromDate){
   const choice = await confirmDeleteJob(seriesId);
   if(choice==='cancel') return;
-  const wholeFuture = choice==='future';
-
-  if(state.demoMode){
-    if(seriesId && wholeFuture){
-      state.demoJobs = state.demoJobs.filter(j=>!(j.seriesId===seriesId && j.date>=fromDate));
-      showToast('Series updated (demo)');
-    }else{
-      state.demoJobs = state.demoJobs.filter(j=>j.id!==id);
-      showToast('Visit deleted (demo)');
-    }
-    closeJobPanel();
-    loadScheduleView();
-    loadDashboardStats();
-    return;
-  }
-
+  const wholeSeries = seriesId && choice==='future';
+  const demo = state.demoMode ? ' (demo)' : '';
   try{
-    if(seriesId && wholeFuture){
-      const snap = await getDocs(query(jobsCol, where('seriesId','==',seriesId), where('date','>=',fromDate)));
-      const batch = writeBatch(db);
-      snap.docs.forEach(d=>batch.delete(d.ref));
-      await batch.commit();
-      showToast('Series updated');
-    }else{
-      await deleteDoc(doc(db,'jobs',id));
-      showToast('Visit deleted');
-    }
+    if(wholeSeries) await deleteSeriesFrom(seriesId, fromDate);
+    else if(state.demoMode) state.demoJobs = state.demoJobs.filter(j=>j.id!==id);
+    else await deleteDoc(doc(db,'jobs',id));
+    showToast((wholeSeries ? 'Series updated' : 'Visit deleted')+demo);
     closeJobPanel();
-    loadScheduleView();
-    loadDashboardStats();
+    refreshJobData();
   }catch(e){ console.error(e); showToast('Could not delete'); }
 };
 
-export { renderJobEditPanel };
+export { deleteSeriesFrom, renderJobEditPanel, updateJobFields };

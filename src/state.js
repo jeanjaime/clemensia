@@ -2,21 +2,34 @@
 import { escapeHtml, startOfWeek } from './utils/format.js';
 
 /* ---------------- State ---------------- */
+function sessionData(){
+  return {
+    staffDoc: null,
+    staff: [], clients: [], properties: [], tags: [], discounts: [],
+    taxRate: 0, taxName: '', optionsMenuSettings: null,
+    weekJobs: [], dayJobs: [], dayTasks: [], monthJobs: [], listJobs: [],
+    dashboardStats: null, clientDetailId: null,
+    jobNotes: [], customerNotes: [], _viewedJob: null,
+    crewJobsToday: [], crewTipsWeek: 0, payroll: null,
+    demoMode: false, demoJobs: [], demoTasks: [], demoNotes: [], demoDiscounts: [], demoPayroll: null
+  };
+}
+
 const state = {
-  user: null, staffDoc: null,
-  staff: [], clients: [], properties: [],
-  weekJobs: [], weekStart: startOfWeek(new Date()),
+  user: null,
   unsub: { staff: null, clients: null, properties: null, jobs: null, tags: null, tax: null, discounts: null, optionsMenu: null },
-  editingJobId: null, clientDetailId: null,
-  dashboardStats: null, _clientSearch: '',
-  crewLang: 'es', crewJobsToday: [], crewTipsWeek: 0, payroll: null,
-  demoMode: false, demoJobs: [], demoPayroll: null, demoTasks: [],
-  scheduleView: 'day', dayDate: new Date(), dayJobs: [], dayTasks: [], monthJobs: [], listJobs: [],
-  tags: [], demoTags: [], _jobFormSelectedStaff: [], _jobFormEditingId: null, _jobFormExtraItems: [],
-  _jobFormNotePhotos: [], _jobFormCustomerPhotos: [], taxRate: 0,
-  jobNotes: [], customerNotes: [], activeNotesTab: 'appointment', demoNotes: [], _noteFormPhotos: [], taxName: '',
-  discounts: [], demoDiscounts: [], _crewModalCache: null, optionsMenuSettings: null, darkMode: false, scheduleColorMode: 'status', _importRows: []
+  ...sessionData(),
+
+  // UI preferences
+  darkMode: false, crewLang: 'es', activeNotesTab: 'appointment', _clientSearch: '',
+  scheduleView: 'day', scheduleColorMode: 'status', dayDate: new Date(), weekStart: startOfWeek(new Date()),
+
+  // Scratch state for open forms/modals
+  _jobFormSelectedStaff: [], _jobFormEditingId: null, _jobFormExtraItems: [],
+  _noteFormPhotos: [], _crewModalCache: null, _importRows: [], _clientModalOnSaved: null
 };
+
+function resetSessionState(){ Object.assign(state, sessionData()); }
 
 const DEFAULT_TAGS = [
   { name:'Active', text:'#1B7E3F', bg:'#E3F7EB' },
@@ -106,5 +119,4 @@ const TRANSLATIONS = {
 };
 function T(){ return TRANSLATIONS[state.crewLang] || TRANSLATIONS.es; }
 
-
-export { DEFAULT_TAGS, EXPERIENCE_LEVELS, STAFF_COLORS, T, TRANSLATIONS, activeTagId, completedTagId, experienceInfo, findTag, isOfficeRole, staffAvailColor, state, tagBadge, tagsWithIds };
+export { DEFAULT_TAGS, EXPERIENCE_LEVELS, STAFF_COLORS, T, TRANSLATIONS, activeTagId, completedTagId, experienceInfo, findTag, isOfficeRole, resetSessionState, staffAvailColor, state, tagBadge, tagsWithIds };

@@ -2,8 +2,7 @@
 import { addDoc, deleteDoc, doc, getDocs, query, where } from 'firebase/firestore';
 import { renderNotePhotoStrip } from '../../components/note-photos.js';
 import { closeModal, customConfirm, openModal, showToast } from '../../components/ui.js';
-import { findCachedJob } from './job-view.js';
-import { db, notesCol } from '../../firebase.js';
+import { db, docsWithIds, notesCol } from '../../firebase.js';
 import { state } from '../../state.js';
 import { escapeHtml, toISO, uid, xIcon } from '../../utils/format.js';
 
@@ -14,18 +13,17 @@ async function loadJobNotes(job){
     state.customerNotes = state.demoNotes.filter(n=>n.scope==='customer' && n.clientId===job.clientId);
     return;
   }
+  const notesWhere = (field, value, scope)=>
+    getDocs(query(notesCol, where('scope','==',scope), where(field,'==',value))).then(docsWithIds);
   try{
-    const promises = [
-      getDocs(query(notesCol, where('scope','==','appointment'), where('jobId','==',job.id))),
-      getDocs(query(notesCol, where('scope','==','customer'), where('clientId','==',job.clientId)))
-    ];
-    if(job.seriesId) promises.push(getDocs(query(notesCol, where('scope','==','appointment'), where('seriesId','==',job.seriesId))));
-    const results = await Promise.all(promises);
-    const apptA = results[0].docs.map(d=>({id:d.id, ...d.data()}));
-    const apptB = job.seriesId ? results[2].docs.map(d=>({id:d.id, ...d.data()})) : [];
-    const seen = new Set();
-    state.jobNotes = [...apptA, ...apptB].filter(n=>{ if(seen.has(n.id)) return false; seen.add(n.id); return true; });
-    state.customerNotes = results[1].docs.map(d=>({id:d.id, ...d.data()}));
+    const [byJob, byClient, bySeries] = await Promise.all([
+      notesWhere('jobId', job.id, 'appointment'),
+      notesWhere('clientId', job.clientId, 'customer'),
+      job.seriesId ? notesWhere('seriesId', job.seriesId, 'appointment') : []
+    ]);
+    const unique = new Map([...byJob, ...bySeries].map(n=>[n.id, n]));
+    state.jobNotes = [...unique.values()];
+    state.customerNotes = byClient;
   }catch(e){
     console.error('load notes — you may need a Firestore index, check console for a link', e);
     state.jobNotes = []; state.customerNotes = [];
@@ -67,7 +65,7 @@ window.switchNotesTab = function(tab){
   refreshNotesSectionUI();
 };
 window.openNewNoteForm = function(scope){
-  const job = findCachedJob(state._jobViewId);
+  const job = state._viewedJob;
   const isRecurring = job && job.seriesId;
   state._noteFormPhotos = [];
   openModal(`
@@ -93,7 +91,7 @@ window.saveNewNote = async function(scope){
   const mustReadCleaner = document.getElementById('note-form-mustread-cleaner').checked;
   const mustReadOffice = document.getElementById('note-form-mustread-office').checked;
   const keepRecurring = document.getElementById('note-form-recurring')?.checked;
-  const job = findCachedJob(state._jobViewId);
+  const job = state._viewedJob;
   if(!job) return;
   const payload = {
     scope, text,
@@ -122,7 +120,7 @@ window.saveNewNote = async function(scope){
 };
 window.deleteNote = async function(id){
   if(!(await customConfirm('Delete this note?', {danger:true, confirmLabel:'Delete'}))) return;
-  const job = findCachedJob(state._jobViewId);
+  const job = state._viewedJob;
   if(state.demoMode){
     state.demoNotes = state.demoNotes.filter(n=>n.id!==id);
   }else{

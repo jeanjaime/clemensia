@@ -129,7 +129,6 @@ window.saveTaxRateSetting = async function(){
   const rate = Number(document.getElementById('tax-rate-setting').value)||0;
   const name = document.getElementById('tax-name-setting').value.trim();
   if(state.demoMode){
-    state.demoTaxRate = rate;
     state.taxRate = rate;
     state.taxName = name;
     showToast('Tax rate saved (demo)');

@@ -35,6 +35,7 @@ function initials(name){
   return name.trim().split(/\s+/).slice(0,2).map(w=>w[0].toUpperCase()).join('');
 }
 function xIcon(){ return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>`; }
+function byStartTime(a,b){ return (a.startTime||'').localeCompare(b.startTime||''); }
+function byDateThenTime(a,b){ return a.date===b.date ? byStartTime(a,b) : a.date.localeCompare(b.date); }
 
-
-export { addDays, addMonths, endOfMonth, escapeHtml, fmtDayHeader, fmtMoney, fmtMoney2, fmtTime, initials, pad, parseISO, renderMapEmbed, startOfMonth, startOfWeek, toISO, uid, xIcon };
+export { addDays, addMonths, byDateThenTime, byStartTime, endOfMonth, escapeHtml, fmtDayHeader, fmtMoney, fmtMoney2, fmtTime, initials, pad, parseISO, renderMapEmbed, startOfMonth, startOfWeek, toISO, uid, xIcon };

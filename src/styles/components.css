@@ -41,7 +41,6 @@
   position:absolute;left:10px;top:50%;transform:translateY(-50%);
   width:13px;height:13px;color:var(--secondary);
 }
-.spacer{flex:1;}
 
 table{width:100%;border-collapse:collapse;}
 thead th{
@@ -53,7 +52,6 @@ tbody tr:last-child td{border-bottom:none;}
 tbody tr{cursor:pointer;transition:background .1s ease;}
 tbody tr:hover{background:var(--card-2);}
 .cell-title{font-weight:600;color:var(--title);}
-.cell-sub{font-size:11px;color:var(--secondary);margin-top:2px;}
 
 .badge{
   display:inline-block;padding:2px 9px;border-radius:20px;font-size:10px;font-weight:600;
@@ -62,10 +60,7 @@ tbody tr:hover{background:var(--card-2);}
 .badge-active{background:var(--success-bg);color:var(--success);}
 .badge-inactive{background:var(--card-2);color:var(--secondary);}
 .badge-lead{background:#F6ECD9;color:#8A6A2F;}
-.badge-scheduled{background:#ECE7F0;color:#6B5B7A;}
 .badge-completed{background:var(--success-bg);color:var(--success);}
-.badge-cancelled{background:var(--error-bg);color:var(--error);}
-.badge-inprogress{background:#F6ECD9;color:#8A6A2F;}
 
 .empty-state{
   text-align:center;padding:50px 20px;color:var(--secondary);
@@ -73,10 +68,6 @@ tbody tr:hover{background:var(--card-2);}
 .empty-state svg{width:40px;height:40px;opacity:0.4;margin-bottom:12px;}
 .empty-state .title{font-size:15px;font-weight:600;color:var(--title);margin-bottom:4px;}
 .empty-state .desc{font-size:13px;max-width:320px;margin:0 auto;}
-
-.fab{
-  position:fixed;bottom:0;right:0; /* overridden per-page */
-}
 
 /* ---------- Modal ---------- */
 .modal-overlay{
@@ -193,15 +184,7 @@ tbody tr:hover{background:var(--card-2);}
 .price-line-add:hover{text-decoration:underline;}
 .price-tip-note{font-weight:400;font-size:10px;color:var(--secondary);}
 
-/* ---------- Note controls, photos, visibility, map ---------- */
-.note-controls{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap;}
-.note-controls-label{font-size:11px;color:var(--secondary);font-weight:600;}
-.note-vis-badge{
-  display:inline-block;margin-left:8px;font-size:9.5px;font-weight:700;
-  background:var(--card-2);color:var(--secondary);padding:2px 8px;border-radius:20px;
-  text-transform:uppercase;letter-spacing:0.3px;vertical-align:middle;
-}
-.note-vis-badge.everyone{background:var(--success-bg);color:var(--success);}
+/* ---------- Note photos, map ---------- */
 .note-photo-add-label{
   display:inline-flex;align-items:center;gap:5px;margin-top:8px;
   font-size:11.5px;font-weight:700;color:var(--rose-dark);cursor:pointer;

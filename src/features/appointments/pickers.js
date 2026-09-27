@@ -140,11 +140,6 @@ window.onJobPropertyChange = function(){
   window.pickVacuumAttr('jf-home', 'quality', prop?.vacuumQuality || 'good');
   window.pickVacuumAttr('jf-home', 'power', prop?.vacuumPower || 'corded');
 };
-window.pickNoteVis = function(groupId, vis){
-  document.querySelectorAll('#'+groupId+'-vis-chips .chip').forEach(el=>{
-    el.classList.toggle('selected', el.dataset.vis===vis);
-  });
-};
 
 
 export { renderClientPicker, renderTagPicker };

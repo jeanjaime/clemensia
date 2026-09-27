@@ -28,5 +28,6 @@ const tagsCol = collection(db, 'tags');
 const notesCol = collection(db, 'notes');
 const discountsCol = collection(db, 'discounts');
 
+function docsWithIds(snap){ return snap.docs.map(d=>({ id:d.id, ...d.data() })); }
 
-export { auth, clientsCol, db, discountsCol, jobsCol, notesCol, propertiesCol, staffCol, tagsCol, tasksCol };
+export { auth, clientsCol, db, discountsCol, docsWithIds, jobsCol, notesCol, propertiesCol, staffCol, tagsCol, tasksCol };

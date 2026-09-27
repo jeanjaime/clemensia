@@ -1,19 +1,11 @@
 /* Agendamento: menu Opções, recorrência, reagendar, mudar status */
-import { doc, getDocs, query, updateDoc, where, writeBatch } from 'firebase/firestore';
 import { closeJobPanel, closeModal, openModal, showToast } from '../../components/ui.js';
-import { loadDashboardStats } from '../../data/live-data.js';
-import { TIME_PICKER_END, TIME_PICKER_START, formatDuration, minToHHMM, timeToMin } from './crew-availability.js';
-import { renderJobEditPanel } from './job-form.js';
+import { refreshJobData } from '../../data/live-data.js';
+import { deleteSeriesFrom, renderJobEditPanel, updateJobFields } from './job-form.js';
 import { findCachedJob, renderJobViewPanel } from './job-view.js';
-import { loadScheduleView } from '../schedule/schedule.js';
-import { db, jobsCol } from '../../firebase.js';
-import { TRANSLATIONS, activeTagId, completedTagId, state } from '../../state.js';
+import { TRANSLATIONS, activeTagId, state } from '../../state.js';
 import { fmtTime, xIcon } from '../../utils/format.js';
 
-function visibilityBadge(v){
-  const everyone = v==='everyone';
-  return `<span class="note-vis-badge ${everyone?'everyone':''}">${everyone?'Visible to everyone':'Office only'}</span>`;
-}
 function renderHomeDetailsSummary(p, lang){
   const t = TRANSLATIONS[lang] || TRANSLATIONS.en;
   const parts = [];
@@ -138,21 +130,11 @@ window.openManageRecurring = function(id){
     </div>`);
 };
 window.stopRecurringSeries = async function(id, seriesId, fromDate){
-  if(state.demoMode){
-    state.demoJobs = state.demoJobs.filter(x=>!(x.seriesId===seriesId && x.date>=fromDate));
-    showToast('Series stopped (demo)');
-  }else{
-    try{
-      const snap = await getDocs(query(jobsCol, where('seriesId','==',seriesId), where('date','>=',fromDate)));
-      const batch = writeBatch(db);
-      snap.docs.forEach(d=>batch.delete(d.ref));
-      await batch.commit();
-      showToast('Series stopped');
-    }catch(e){ console.error(e); showToast('Could not stop series'); return; }
-  }
+  try{ await deleteSeriesFrom(seriesId, fromDate); }
+  catch(e){ console.error(e); showToast('Could not stop series'); return; }
+  showToast(state.demoMode ? 'Series stopped (demo)' : 'Series stopped');
   closeJobPanel();
-  loadScheduleView();
-  loadDashboardStats();
+  refreshJobData();
 };
 window.openRescheduleModal = function(id){
   closeJobActionsMenu();
@@ -165,13 +147,13 @@ window.openRescheduleModal = function(id){
       <div class="field time-field">
         <label>Start</label>
         <input type="hidden" id="rs-start" value="${j.startTime}">
-        <input type="text" id="rs-start-display" readonly value="${fmtTime(j.startTime)}" onclick="toggleRescheduleTime('start')">
+        <input type="text" id="rs-start-display" readonly value="${fmtTime(j.startTime)}" onclick="toggleTimeDropdown('rs','start')">
         <div class="time-dropdown" id="rs-start-dropdown"></div>
       </div>
       <div class="field time-field">
         <label>End</label>
         <input type="hidden" id="rs-end" value="${j.endTime}">
-        <input type="text" id="rs-end-display" readonly value="${fmtTime(j.endTime)}" onclick="toggleRescheduleTime('end')">
+        <input type="text" id="rs-end-display" readonly value="${fmtTime(j.endTime)}" onclick="toggleTimeDropdown('rs','end')">
         <div class="time-dropdown" id="rs-end-dropdown"></div>
       </div>
     </div>
@@ -180,91 +162,35 @@ window.openRescheduleModal = function(id){
       <button class="btn btn-primary" onclick="saveReschedule('${id}')">Save</button>
     </div>`);
 };
-function buildRescheduleTimeOptions(field){
-  const startVal = document.getElementById('rs-start')?.value;
-  const startMin = (field==='end' && startVal) ? timeToMin(startVal) : null;
-  const currentVal = document.getElementById('rs-'+field)?.value;
-  let html = '';
-  for(let m=TIME_PICKER_START; m<=TIME_PICKER_END; m+=15){
-    const hhmm = minToHHMM(m);
-    let durHtml = '';
-    if(startMin!=null && m>startMin){
-      durHtml = `<span class="to-dur">(${formatDuration(m-startMin)})</span>`;
-    }
-    html += `<div class="time-opt ${hhmm===currentVal?'selected':''}" onclick="selectRescheduleTime('${field}','${hhmm}')">
-      <span>${fmtTime(hhmm)}</span>${durHtml}
-    </div>`;
-  }
-  return html;
-}
-window.toggleRescheduleTime = function(field){
-  const other = field==='start' ? 'end' : 'start';
-  const otherDd = document.getElementById('rs-'+other+'-dropdown');
-  if(otherDd) otherDd.classList.remove('open');
-  const dd = document.getElementById('rs-'+field+'-dropdown');
-  if(dd.classList.contains('open')){ dd.classList.remove('open'); return; }
-  dd.innerHTML = buildRescheduleTimeOptions(field);
-  dd.classList.add('open');
-  const sel = dd.querySelector('.time-opt.selected');
-  if(sel) sel.scrollIntoView({ block:'center' });
-};
-window.selectRescheduleTime = function(field, hhmm){
-  document.getElementById('rs-'+field).value = hhmm;
-  document.getElementById('rs-'+field+'-display').value = fmtTime(hhmm);
-  document.getElementById('rs-'+field+'-dropdown').classList.remove('open');
-};
 window.saveReschedule = async function(id){
-  const date = document.getElementById('rs-date').value;
-  const startTime = document.getElementById('rs-start').value;
-  const endTime = document.getElementById('rs-end').value;
-  if(state.demoMode){
-    const j = state.demoJobs.find(x=>x.id===id);
-    if(j){ j.date=date; j.startTime=startTime; j.endTime=endTime; }
-    closeModal();
-    loadScheduleView();
-    showToast('Rescheduled (demo)');
-    if(j) renderJobViewPanel(j);
-    return;
-  }
-  const existing = findCachedJob(id);
-  try{
-    await updateDoc(doc(db,'jobs',id), { date, startTime, endTime });
-    closeModal();
-    loadScheduleView();
-    showToast('Rescheduled');
-    renderJobViewPanel({ ...(existing||{}), date, startTime, endTime, id });
-  }catch(e){ console.error(e); showToast('Could not save'); }
-};
-window.markCompleteFromView = async function(id){
-  closeJobActionsMenu();
-  const cTagId = completedTagId();
-  if(state.demoMode){
-    const dj = state.demoJobs.find(x=>x.id===id);
-    if(dj) dj.tagId = cTagId;
-  }else{
-    try{ await updateDoc(doc(db,'jobs',id), { tagId: cTagId }); }
-    catch(e){ console.error(e); showToast('Could not save'); return; }
-  }
-  loadScheduleView();
-  showToast('Marked as Completed');
-  const local = findCachedJob(id);
-  if(local){ local.tagId = cTagId; renderJobViewPanel(local); }
+  const changes = {
+    date: document.getElementById('rs-date').value,
+    startTime: document.getElementById('rs-start').value,
+    endTime: document.getElementById('rs-end').value
+  };
+  const updated = await updateJobFromView(id, changes);
+  if(!updated) return;
+  closeModal();
+  showToast(state.demoMode ? 'Rescheduled (demo)' : 'Rescheduled');
+  renderJobViewPanel(updated);
 };
 window.updateJobTagFromView = async function(){
-  const id = state._jobViewId;
-  const newTagId = document.getElementById('jv-tag').value;
-  if(state.demoMode){
-    const dj = state.demoJobs.find(x=>x.id===id);
-    if(dj) dj.tagId = newTagId;
-  }else{
-    try{ await updateDoc(doc(db,'jobs',id), { tagId: newTagId }); }
-    catch(e){ console.error(e); showToast('Could not save'); return; }
-  }
-  loadScheduleView();
+  const id = state._viewedJob?.id;
+  if(!id) return;
+  const updated = await updateJobFromView(id, { tagId: document.getElementById('jv-tag').value });
+  if(!updated) return;
   showToast('Status updated');
-  const local = findCachedJob(id);
-  if(local){ local.tagId = newTagId; renderJobViewPanel(local); }
+  renderJobViewPanel(updated);
 };
+/* Saves the changes (demo or Firestore), refreshes schedule/dashboard and returns the updated job, or null on error. */
+async function updateJobFromView(id, changes){
+  const existing = findCachedJob(id);
+  try{ await updateJobFields(id, changes); }
+  catch(e){ console.error(e); showToast('Could not save'); return null; }
+  refreshJobData();
+  if(existing) Object.assign(existing, changes);
+  return existing || { id, ...changes };
+}
 window.cancelJobEdit = function(id){
   if(id){
     const j = findCachedJob(id);

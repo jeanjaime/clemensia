@@ -1,12 +1,12 @@
 /* Login, logout, recuperação de senha e perfil do usuário */
 import { browserLocalPersistence, browserSessionPersistence, onAuthStateChanged, sendPasswordResetEmail, setPersistence, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { doc, getDocs, query, updateDoc, where } from 'firebase/firestore';
-import { showToast } from '../components/ui.js';
+import { showScreen, showToast } from '../components/ui.js';
 import { startLiveData, stopLiveData } from '../data/live-data.js';
 import { loadCrewData } from './crew-portal.js';
 import { exitDemo } from './demo.js';
 import { auth, db, staffCol } from '../firebase.js';
-import { staffAvailColor, state } from '../state.js';
+import { resetSessionState, staffAvailColor, state } from '../state.js';
 import { initials } from '../utils/format.js';
 
 /* ---------------- Auth ---------------- */
@@ -62,17 +62,15 @@ window.handleSignOut = function(){
 onAuthStateChanged(auth, async (user)=>{
   if(user){
     state.user = user;
-    document.getElementById('landingScreen').style.display = 'none';
-    document.getElementById('loginScreen').style.display = 'none';
+    showScreen(null);
     await loadStaffProfile(user);
-    if(state.staffDoc && state.staffDoc.role === 'cleaner'){
+    if(state.staffDoc.role === 'cleaner'){
       state.crewLang = state.staffDoc.language || 'es';
-      document.getElementById('app').style.display = 'none';
-      document.getElementById('crewApp').style.display = 'block';
+      showScreen('crew');
       await loadCrewData();
     }else{
-      document.getElementById('crewApp').style.display = 'none';
-      document.getElementById('app').style.display = 'flex';
+      renderUserChip();
+      showScreen('app');
       startLiveData();
       navigateTo('dashboard');
     }
@@ -80,40 +78,32 @@ onAuthStateChanged(auth, async (user)=>{
     state.user = null;
     stopLiveData();
     if(state.demoMode) return;
-    document.getElementById('app').style.display = 'none';
-    document.getElementById('crewApp').style.display = 'none';
-    document.getElementById('loginScreen').style.display = 'none';
-    document.getElementById('landingScreen').style.display = 'flex';
+    resetSessionState();
+    showScreen('landing');
   }
 });
 
-window.showLoginFromLanding = function(){
-  document.getElementById('landingScreen').style.display = 'none';
-  document.getElementById('loginScreen').style.display = 'flex';
-};
-window.showLandingFromLogin = function(){
-  document.getElementById('loginScreen').style.display = 'none';
-  document.getElementById('landingScreen').style.display = 'flex';
-};
+window.showLoginFromLanding = function(){ showScreen('login'); };
+window.showLandingFromLogin = function(){ showScreen('landing'); };
 
 async function loadStaffProfile(user){
+  const fallback = { id:null, name:user.email, role:'team', color:'#7E98A3' };
   try{
     const snap = await getDocs(query(staffCol, where('email','==',user.email)));
-    if(!snap.empty){
-      const d = snap.docs[0];
-      state.staffDoc = { id:d.id, ...d.data() };
-    }else{
-      state.staffDoc = { id:null, name:user.email, role:'team', color:'#7E98A3' };
-    }
+    state.staffDoc = snap.empty ? fallback : { id:snap.docs[0].id, ...snap.docs[0].data() };
   }catch(e){
-    state.staffDoc = { id:null, name:user.email, role:'team', color:'#7E98A3' };
+    console.error('staff profile', e);
+    state.staffDoc = fallback;
   }
-  const av = document.getElementById('userAvatar');
-  av.textContent = initials(state.staffDoc.name);
-  av.style.background = staffAvailColor(state.staffDoc);
-  document.getElementById('userName').textContent = state.staffDoc.name;
-  document.getElementById('userRole').textContent = state.staffDoc.role || 'team';
   applyDarkModePreference(state.staffDoc.darkMode);
+}
+function renderUserChip(){
+  const s = state.staffDoc;
+  const av = document.getElementById('userAvatar');
+  av.textContent = initials(s.name);
+  av.style.background = staffAvailColor(s);
+  document.getElementById('userName').textContent = s.name;
+  document.getElementById('userRole').textContent = s.role || 'team';
 }
 function applyDarkModePreference(isDark){
   state.darkMode = !!isDark;
@@ -131,4 +121,4 @@ window.toggleDarkMode = async function(isDark){
 };
 
 
-export { applyDarkModePreference };
+export { applyDarkModePreference, renderUserChip };

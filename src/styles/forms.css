@@ -12,10 +12,6 @@
   padding:20px;
   overflow:hidden;
 }
-#loginScreen .wave{
-  position:absolute; left:0; right:0; height:220px; bottom:-60px;
-  opacity:0.15;
-}
 .login-card{
   position:relative;
   width:100%;max-width:380px;
@@ -30,13 +26,6 @@
   color:var(--primary);
   margin:0 0 4px;
   letter-spacing:0.3px;
-}
-.login-card .tagline{
-  font-size:12.5px;
-  color:var(--secondary);
-  margin:0 0 28px;
-  letter-spacing:0.4px;
-  text-transform:uppercase;
 }
 .field{text-align:left;margin-bottom:12px;}
 .field label{

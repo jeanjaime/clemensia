@@ -11,30 +11,36 @@ import { db } from '../../firebase.js';
 import { staffAvailColor, state } from '../../state.js';
 import { addDays, escapeHtml, fmtTime, parseISO, renderMapEmbed, toISO, xIcon } from '../../utils/format.js';
 
-window.openJobModal = async function(id, presetDate, forceEdit){
-  let j = null;
-  if(id){
-    j = state.weekJobs.find(x=>x.id===id) || state.dayJobs.find(x=>x.id===id) || (state.demoMode ? state.demoJobs.find(x=>x.id===id) : null);
-    if(!j && !state.demoMode){
-      try{
-        const snap = await getDoc(doc(db,'jobs',id));
-        if(snap.exists()) j = { id: snap.id, ...snap.data() };
-      }catch(e){ console.error(e); }
-    }
+window.openJobModal = async function(id, presetDate){
+  let j = id ? findLoadedJob(id) : null;
+  if(id && !j && !state.demoMode){
+    try{
+      const snap = await getDoc(doc(db,'jobs',id));
+      if(snap.exists()) j = { id: snap.id, ...snap.data() };
+    }catch(e){ console.error(e); }
   }
-  if(j && !forceEdit){
-    renderJobViewPanel(j);
-  }else{
-    renderJobEditPanel(j, presetDate);
-  }
+  if(j) renderJobViewPanel(j);
+  else renderJobEditPanel(null, presetDate);
 };
 
-/* ---- Read-only appointment view (opens by default for existing jobs) ---- */
-function findCachedJob(id){
-  return state.weekJobs.find(x=>x.id===id) || state.dayJobs.find(x=>x.id===id) || (state.demoMode ? state.demoJobs.find(x=>x.id===id) : null);
+function findLoadedJob(id){
+  const pools = state.demoMode
+    ? [state.demoJobs]
+    : [state.weekJobs, state.dayJobs, state.monthJobs, state.listJobs, state.dashboardStats?.todayJobsList || []];
+  for(const pool of pools){
+    const j = pool.find(x=>x.id===id);
+    if(j) return j;
+  }
+  return null;
 }
+/* The job open in the side panel wins: it is the freshest copy after an edit from the panel. */
+function findCachedJob(id){
+  return state._viewedJob?.id===id ? state._viewedJob : findLoadedJob(id);
+}
+
+/* ---- Read-only appointment view (opens by default for existing jobs) ---- */
 function renderJobViewPanel(j){
-  state._jobViewId = j.id;
+  state._viewedJob = j;
   const client = state.clients.find(c=>c.id===j.clientId);
   const prop = state.properties.find(p=>p.id===j.propertyId);
   const crew = (j.staffIds||[]).map(sid=>state.staff.find(s=>s.id===sid)).filter(Boolean);
@@ -66,10 +72,10 @@ function renderJobViewPanel(j){
         <label>Status</label>
         ${renderTagPicker('jv', j.tagId)}
       </div>
-      <div class="job-view-row"><span class="jv-label">Client</span><span class="jv-value"><span class="copyable" data-copy="${escapeHtml(client?client.name:'')}" data-copy-label="Name" onclick="copyToClipboard(this.dataset.copy,this.dataset.copyLabel)">${escapeHtml(client?client.name:'—')}</span></span></div>
-      ${client && client.phone ? `<div class="job-view-row"><span class="jv-label">Phone</span><span class="jv-value"><span class="copyable" data-copy="${escapeHtml(client.phone)}" data-copy-label="Phone number" onclick="copyToClipboard(this.dataset.copy,this.dataset.copyLabel)">${escapeHtml(client.phone)}</span></span></div>` : ''}
-      ${client && client.email ? `<div class="job-view-row"><span class="jv-label">Email</span><span class="jv-value"><span class="copyable" data-copy="${escapeHtml(client.email)}" data-copy-label="Email" onclick="copyToClipboard(this.dataset.copy,this.dataset.copyLabel)">${escapeHtml(client.email)}</span></span></div>` : ''}
-      <div class="job-view-row"><span class="jv-label">Address</span><span class="jv-value">${prop && prop.address ? `<span class="copyable" data-copy="${escapeHtml(prop.address)}" data-copy-label="Address" onclick="copyToClipboard(this.dataset.copy,this.dataset.copyLabel)">${escapeHtml(prop.label||prop.address)}</span>` : escapeHtml(prop?(prop.label||prop.address):'—')}${prop && prop.address ? renderMapEmbed(prop.address) : ''}</span></div>
+      <div class="job-view-row"><span class="jv-label">Client</span><span class="jv-value">${copyable(client?client.name:'', 'Name', client?client.name:'—')}</span></div>
+      ${client && client.phone ? `<div class="job-view-row"><span class="jv-label">Phone</span><span class="jv-value">${copyable(client.phone, 'Phone number')}</span></div>` : ''}
+      ${client && client.email ? `<div class="job-view-row"><span class="jv-label">Email</span><span class="jv-value">${copyable(client.email, 'Email')}</span></div>` : ''}
+      <div class="job-view-row"><span class="jv-label">Address</span><span class="jv-value">${prop && prop.address ? copyable(prop.address, 'Address', prop.label||prop.address) + renderMapEmbed(prop.address) : escapeHtml(prop?(prop.label||prop.address):'—')}</span></div>
       ${prop ? `<div class="job-view-row"><span class="jv-label">Home</span><span class="jv-value">${renderHomeDetailsSummary(prop)}</span></div>` : ''}
       <div class="job-view-row"><span class="jv-label">When</span><span class="jv-value">${dateLabel}<br>${fmtTime(j.startTime)} → ${fmtTime(j.endTime)}${durationLabel?` <span style="color:var(--secondary);">(${durationLabel})</span>`:''}</span></div>
       ${j.seriesId ? `<div class="job-view-row"><span class="jv-label">Repeats</span><span class="jv-value">Part of a recurring series</span></div>` : ''}
@@ -79,6 +85,9 @@ function renderJobViewPanel(j){
     </div>
   `);
   loadJobNotes(j).then(refreshNotesSectionUI);
+}
+function copyable(value, label, display){
+  return `<span class="copyable" data-copy="${escapeHtml(value)}" data-copy-label="${label}" onclick="copyToClipboard(this.dataset.copy,this.dataset.copyLabel)">${escapeHtml(display ?? value)}</span>`;
 }
 
 export { findCachedJob, renderJobViewPanel };

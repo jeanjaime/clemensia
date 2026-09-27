@@ -1,10 +1,8 @@
 /* Cálculo e edição de preços do agendamento */
-import { doc, updateDoc } from 'firebase/firestore';
 import { closeModal, openModal, showToast } from '../../components/ui.js';
-import { loadDashboardStats } from '../../data/live-data.js';
+import { refreshJobData } from '../../data/live-data.js';
+import { updateJobFields } from './job-form.js';
 import { findCachedJob, renderJobViewPanel } from './job-view.js';
-import { loadScheduleView } from '../schedule/schedule.js';
-import { db } from '../../firebase.js';
 import { state } from '../../state.js';
 import { escapeHtml, fmtMoney2, xIcon } from '../../utils/format.js';
 
@@ -120,17 +118,11 @@ async function applyJobPricingUpdate(jobId, fieldUpdates){
   const merged = { ...job, ...fieldUpdates };
   const pricing = computeJobPricing(merged);
   const payload = { ...fieldUpdates, price: Math.round(pricing.total*100)/100 };
-  if(state.demoMode){
-    const j = state.demoJobs.find(x=>x.id===jobId);
-    if(j) Object.assign(j, payload);
-  }else{
-    try{ await updateDoc(doc(db,'jobs',jobId), payload); }
-    catch(e){ console.error(e); showToast('Could not save'); return; }
-  }
+  try{ await updateJobFields(jobId, payload); }
+  catch(e){ console.error(e); showToast('Could not save'); return; }
   closeModal();
   showToast('Updated');
-  loadScheduleView();
-  loadDashboardStats();
+  refreshJobData();
   renderJobViewPanel({ ...merged, ...payload });
 }
 

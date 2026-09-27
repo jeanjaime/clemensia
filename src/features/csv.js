@@ -2,7 +2,7 @@
 import { doc, getDocs, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { closeModal, openModal, showToast } from '../components/ui.js';
 import { renderClientsPage } from './clients.js';
-import { clientsCol, db, jobsCol } from '../firebase.js';
+import { clientsCol, db, docsWithIds, jobsCol } from '../firebase.js';
 import { findTag, state } from '../state.js';
 import { uid, xIcon } from '../utils/format.js';
 
@@ -48,8 +48,7 @@ window.exportJobsCSV = async function(){
     jobs = state.demoJobs;
   }else{
     try{
-      const snap = await getDocs(jobsCol);
-      jobs = snap.docs.map(d=>({id:d.id, ...d.data()}));
+      jobs = docsWithIds(await getDocs(jobsCol));
     }catch(e){ console.error(e); showToast('Could not export'); return; }
   }
   const rows = [['Date','Start','End','Client','Service type','Price','Status']];
@@ -131,12 +130,12 @@ window.confirmImportClients = async function(){
     return;
   }
   try{
-    const batch = writeBatch(db);
-    rows.forEach(r=>{
-      const ref = doc(clientsCol);
-      batch.set(ref, { ...r, notes:'', createdAt: serverTimestamp() });
-    });
-    await batch.commit();
+    const FIRESTORE_BATCH_LIMIT = 500;
+    for(let i=0; i<rows.length; i+=FIRESTORE_BATCH_LIMIT){
+      const batch = writeBatch(db);
+      rows.slice(i, i+FIRESTORE_BATCH_LIMIT).forEach(r=>batch.set(doc(clientsCol), { ...r, notes:'', createdAt: serverTimestamp() }));
+      await batch.commit();
+    }
     showToast(`${rows.length} clients imported`);
     closeModal();
   }catch(e){ console.error(e); showToast('Could not import'); }
