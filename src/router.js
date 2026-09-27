@@ -4,6 +4,7 @@ import { renderDashboard } from './features/dashboard.js';
 import { loadScheduleView } from './features/schedule/schedule.js';
 import { renderSettings } from './features/settings.js';
 import { renderStaffPage } from './features/staff.js';
+import { canManage } from './features/auth.js';
 import { state } from './state.js';
 
 /* ---------------- Router ---------------- */
@@ -49,7 +50,7 @@ window.navigateTo = function(page){
       actionBtn.style.display='inline-flex'; actionBtn.textContent='+ Add Client'; actionBtn.onclick=()=>openClientModal();
     }
   }
-  else if(page==='staff'){ renderStaffPage(); actionBtn.style.display='inline-flex'; actionBtn.textContent='+ Add Staff'; actionBtn.onclick=()=>openStaffModal(); }
+  else if(page==='staff'){ renderStaffPage(); if(!canManage()) return; actionBtn.style.display='inline-flex'; actionBtn.textContent='+ Add Staff'; actionBtn.onclick=()=>openStaffModal(); }
   else if(page==='leads'){ renderStub('leads','Leads inbox','New inquiries will land here so you can turn them into clients with one tap.','Phase 2'); }
   else if(page==='quotes'){ renderStub('quotes','Quote builder','Build and send estimates straight from client and property records.','Phase 2'); }
   else if(page==='invoices'){ renderStub('invoices','Invoices & payments','Bill for completed jobs and track payment status, once a payment provider is connected.','Phase 3'); }

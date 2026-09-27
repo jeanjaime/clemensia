@@ -1,5 +1,5 @@
 /* Agendamento: painel de visualização */
-import { doc, getDoc } from 'firebase/firestore';
+import { getDoc } from 'firebase/firestore';
 import { openJobPanel } from '../../components/ui.js';
 import { formatDuration, timeToMin } from './crew-availability.js';
 import { buildJobActionsMenu, renderHomeDetailsSummary } from './job-actions.js';
@@ -7,7 +7,7 @@ import { renderJobEditPanel } from './job-form.js';
 import { loadJobNotes, refreshNotesSectionUI } from './notes.js';
 import { renderTagPicker } from './pickers.js';
 import { renderPricingBreakdown } from './pricing.js';
-import { db } from '../../firebase.js';
+import { cdoc } from '../../firebase.js';
 import { staffAvailColor, state } from '../../state.js';
 import { addDays, escapeHtml, fmtTime, parseISO, renderMapEmbed, toISO, xIcon } from '../../utils/format.js';
 
@@ -15,7 +15,7 @@ window.openJobModal = async function(id, presetDate){
   let j = id ? findLoadedJob(id) : null;
   if(id && !j && !state.demoMode){
     try{
-      const snap = await getDoc(doc(db,'jobs',id));
+      const snap = await getDoc(cdoc('jobs',id));
       if(snap.exists()) j = { id: snap.id, ...snap.data() };
     }catch(e){ console.error(e); }
   }

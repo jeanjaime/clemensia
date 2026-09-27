@@ -1,8 +1,8 @@
 /* Agenda: tarefas do dia (fixas e diárias) */
-import { addDoc, deleteDoc, doc, updateDoc } from 'firebase/firestore';
+import { addDoc, deleteDoc, updateDoc } from 'firebase/firestore';
 import { closeModal, openModal, showToast } from '../../components/ui.js';
 import { loadDayData } from '../../data/live-data.js';
-import { db, tasksCol } from '../../firebase.js';
+import { cdoc, tasksCol } from '../../firebase.js';
 import { state } from '../../state.js';
 import { escapeHtml, toISO, uid, xIcon } from '../../utils/format.js';
 
@@ -124,7 +124,7 @@ window.saveTaskEdit = async function(id){
     loadDayData();
     return;
   }
-  try{ await updateDoc(doc(db,'tasks',id), payload); closeModal(); loadDayData(); }
+  try{ await updateDoc(cdoc('tasks',id), payload); closeModal(); loadDayData(); }
   catch(e){ console.error(e); showToast('Could not save'); }
 };
 window.toggleTaskFromDetail = async function(id){
@@ -137,7 +137,7 @@ window.toggleTaskFromDetail = async function(id){
     loadDayData();
     return;
   }
-  try{ await updateDoc(doc(db,'tasks',id), { done:newDone }); closeModal(); loadDayData(); }
+  try{ await updateDoc(cdoc('tasks',id), { done:newDone }); closeModal(); loadDayData(); }
   catch(e){ console.error(e); showToast('Could not save'); }
 };
 window.deleteTaskFromDetail = async function(id){
@@ -147,7 +147,7 @@ window.deleteTaskFromDetail = async function(id){
     loadDayData();
     return;
   }
-  try{ await deleteDoc(doc(db,'tasks',id)); loadDayData(); }
+  try{ await deleteDoc(cdoc('tasks',id)); loadDayData(); }
   catch(e){ console.error(e); showToast('Could not delete'); }
 };
 

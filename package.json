@@ -7,12 +7,14 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "deploy": "vite build && firebase deploy"
+    "deploy": "vite build && firebase deploy",
+    "create-company": "node scripts/create-company.mjs"
   },
   "dependencies": {
     "firebase": "^10.14.1"
   },
   "devDependencies": {
+    "firebase-admin": "^14.5.0",
     "vite": "^5.4.21"
   }
 }

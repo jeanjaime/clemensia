@@ -1,33 +1,58 @@
 /* Conexão com o Firebase e referências às coleções do banco */
 import { initializeApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
-import { collection, getFirestore } from 'firebase/firestore';
+import { createUserWithEmailAndPassword, getAuth, inMemoryPersistence, initializeAuth, signOut } from 'firebase/auth';
+import { collection, doc, getFirestore } from 'firebase/firestore';
 import { firebaseConfig } from './firebase-config.js';
 
 /* =========================================================================
-   SETUP — fill this in with your own Firebase project before deploying.
-   Firebase console -> Project settings -> General -> "Your apps" -> SDK config.
-   Also turn on: Authentication -> Sign-in method -> Email/Password.
-   Team accounts are created by hand in the Firebase Auth console. Whatever
-   email you use there should match the "email" field on a doc in the
-   "staff" collection, so the app can look up that person's name/role/color
-   when they sign in. If there's no match yet it still works, it just shows
-   their raw email until you add them properly in the Staff tab.
+   DATA LAYOUT (multi-company)
+     users/{authUid}                 → { companyId, staffId, role, email }
+                                        links a login to a company; its existence = access
+     companies/{companyId}           → { name }
+     companies/{companyId}/staff, clients, properties, jobs, tasks, tags,
+                          notes, discounts, settings
+   The company collections below are set by useCompany() right after sign-in.
+   ES module exports are live bindings, so every importer sees the new refs.
    ========================================================================= */
 
 const fbApp = initializeApp(firebaseConfig);
 const auth = getAuth(fbApp);
 const db = getFirestore(fbApp);
 
-const staffCol = collection(db, 'staff');
-const clientsCol = collection(db, 'clients');
-const propertiesCol = collection(db, 'properties');
-const jobsCol = collection(db, 'jobs');
-const tasksCol = collection(db, 'tasks');
-const tagsCol = collection(db, 'tags');
-const notesCol = collection(db, 'notes');
-const discountsCol = collection(db, 'discounts');
+let companyId = null;
+let staffCol, clientsCol, propertiesCol, jobsCol, tasksCol, tagsCol, notesCol, discountsCol;
+
+function useCompany(id){
+  companyId = id;
+  const col = name => collection(db, 'companies', id, name);
+  staffCol = col('staff');
+  clientsCol = col('clients');
+  propertiesCol = col('properties');
+  jobsCol = col('jobs');
+  tasksCol = col('tasks');
+  tagsCol = col('tags');
+  notesCol = col('notes');
+  discountsCol = col('discounts');
+}
+
+/* A document inside the signed-in company, e.g. cdoc('jobs', id) or cdoc('settings','tax') */
+function cdoc(colName, id){ return doc(db, 'companies', companyId, colName, id); }
+function userDoc(uid){ return doc(db, 'users', uid); }
+
+function currentCompanyId(){ return companyId; }
+
+/* Creating a login with the normal auth instance would sign the owner out and in as the new person.
+   A second, in-memory Firebase app creates the account without touching the owner's session. */
+let creatorAuth = null;
+async function createLoginAccount(email, password){
+  if(!creatorAuth){
+    creatorAuth = initializeAuth(initializeApp(firebaseConfig, 'account-creator'), { persistence: inMemoryPersistence });
+  }
+  const cred = await createUserWithEmailAndPassword(creatorAuth, email, password);
+  await signOut(creatorAuth);
+  return cred.user.uid;
+}
 
 function docsWithIds(snap){ return snap.docs.map(d=>({ id:d.id, ...d.data() })); }
 
-export { auth, clientsCol, db, discountsCol, docsWithIds, jobsCol, notesCol, propertiesCol, staffCol, tagsCol, tasksCol };
+export { auth, cdoc, clientsCol, createLoginAccount, currentCompanyId, db, discountsCol, docsWithIds, jobsCol, notesCol, propertiesCol, staffCol, tagsCol, tasksCol, useCompany, userDoc };

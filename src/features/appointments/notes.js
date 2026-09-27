@@ -1,8 +1,8 @@
 /* Agendamento: notas (do agendamento e do cliente) */
-import { addDoc, deleteDoc, doc, getDocs, query, where } from 'firebase/firestore';
+import { addDoc, deleteDoc, getDocs, query, where } from 'firebase/firestore';
 import { renderNotePhotoStrip } from '../../components/note-photos.js';
 import { closeModal, customConfirm, openModal, showToast } from '../../components/ui.js';
-import { db, docsWithIds, notesCol } from '../../firebase.js';
+import { cdoc, docsWithIds, notesCol } from '../../firebase.js';
 import { state } from '../../state.js';
 import { escapeHtml, toISO, uid, xIcon } from '../../utils/format.js';
 
@@ -124,7 +124,7 @@ window.deleteNote = async function(id){
   if(state.demoMode){
     state.demoNotes = state.demoNotes.filter(n=>n.id!==id);
   }else{
-    try{ await deleteDoc(doc(db,'notes',id)); }
+    try{ await deleteDoc(cdoc('notes',id)); }
     catch(e){ console.error(e); showToast('Could not delete'); return; }
   }
   if(job){ await loadJobNotes(job); refreshNotesSectionUI(); }

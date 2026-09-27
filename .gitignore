@@ -4,3 +4,6 @@ dist/
 *.log
 .DS_Store
 .env*
+
+# Firebase Admin key (secret!)
+scripts/service-account.json

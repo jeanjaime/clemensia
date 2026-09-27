@@ -67,8 +67,7 @@ Sem preencher o Firebase, dá para testar tudo pelo botão **"Preview as admin"*
 2. **Build → Firestore Database → Criar banco** (modo produção, região `southamerica-east1` ou `us-east1` se os clientes estão em NY).
 3. **Build → Authentication → Sign-in method → E-mail/senha → Ativar.**
 4. **Configurações do projeto → Seus apps → Web (`</>`)** → copie o objeto `firebaseConfig` para `src/firebase-config.js`.
-5. Crie as contas da equipe em **Authentication → Users → Add user**. O e-mail precisa bater com o
-   campo `email` do cadastro dela na aba **Staff** do app (é assim que o app sabe o nome, cargo e cor).
+5. **Não** crie usuários pelo console: cada empresa nasce pelo script da seção *Empresas e acessos*.
 6. Instale a ferramenta de linha de comando e publique regras + índices:
    ```bash
    npm install -g firebase-tools
@@ -76,6 +75,27 @@ Sem preencher o Firebase, dá para testar tudo pelo botão **"Preview as admin"*
    firebase use --add          # escolhe o projeto
    firebase deploy --only firestore
    ```
+
+## Empresas e acessos
+
+Cada empresa tem seus dados separados em `companies/{id}/...` e cada login é ligado a uma empresa
+por um documento `users/{uid}` (`companyId`, `staffId`, `role`). Sem esse documento, o login não acessa nada.
+
+| Papel            | Pode                                                                        |
+|------------------|-----------------------------------------------------------------------------|
+| `owner`          | Tudo, inclusive criar/desativar logins da equipe (aba Staff) e mexer em Settings |
+| `office manager` | Agenda, clientes, notas e tarefas. Não mexe em pessoas nem em Settings      |
+| `cleaner`        | Vê só os próprios jobs do dia; só marca como concluído e lança gorjeta      |
+
+**Nova empresa (só vocês fazem):** baixe a chave em *Configurações do projeto → Contas de serviço →
+Gerar nova chave privada*, salve como `scripts/service-account.json` (é secreta, já está no `.gitignore`) e rode:
+```bash
+npm run create-company -- --company "Nome da Empresa" --name "Nome do Owner" --email owner@email.com --password senha123
+```
+
+**Equipe (o owner faz, pelo app):** aba **Staff → + Add Staff**, preenche o e-mail, marca
+*"Create a login"* e define uma senha inicial. Desmarcar *Active* bloqueia o acesso; marcar de novo devolve.
+Apagar a pessoa tira o acesso, mas o login continua existindo no Firebase Auth (dá para apagar lá à mão).
 
 ## Publicando o site
 
@@ -112,11 +132,9 @@ Sem instalar nada: **GitHub Codespaces** (abre o VS Code no navegador direto do 
 
 ## Segurança — importante antes de usar com dados reais
 
-- **Regras do banco:** hoje `firestore.rules` libera tudo para quem fez login. Isso impede estranhos,
-  mas qualquer pessoa da equipe de limpeza (que também tem login) consegue ler/editar tudo pelo
-  console do navegador. Próximo passo: guardar o cargo de cada pessoa num lugar que as regras
-  consigam checar (ex.: documento `staff/{uid}`) e liberar para `cleaner` só os próprios agendamentos,
-  gorjeta e status.
+- **Regras do banco:** `firestore.rules` separa as empresas e os papéis (ver *Empresas e acessos*).
+  Depois de mudar esse arquivo, rode `firebase deploy --only firestore` — sem isso o banco continua
+  com as regras antigas.
 - **Dados reais no modo demo:** `src/features/demo.js` tem nomes, telefones, e-mails e endereços que
   parecem de clientes de verdade. O botão "Preview as admin" é público na página inicial — publicado
   na internet, qualquer pessoa veria esses dados. Troque por dados fictícios antes de publicar e

@@ -1,12 +1,89 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // PONTO DE PARTIDA: só quem fez login (contas criadas por vocês no Firebase Auth)
-    // consegue ler e escrever. Sem login, nada passa.
-    // Próximo passo recomendado: limitar o que a equipe de limpeza (role "cleaner")
-    // pode alterar — ver README, seção "Segurança".
-    match /{document=**} {
-      allow read, write: if request.auth != null;
+
+    // ---------------------------------------------------------------------------------
+    // Quem é quem: users/{uid} liga cada login a UMA empresa e a um papel.
+    //   owner          → tudo na empresa, inclusive criar/remover acesso de pessoas e Settings
+    //   office manager → dia a dia (agenda, clientes, notas, tarefas); não mexe em pessoas nem Settings
+    //   cleaner        → vê só os próprios jobs; só pode marcar status (concluído) e gorjeta
+    // Sem documento em users/{uid} = sem acesso a nada (é assim que se desativa alguém).
+    // ---------------------------------------------------------------------------------
+    function signedIn() { return request.auth != null; }
+    function myDoc() { return /databases/$(database)/documents/users/$(request.auth.uid); }
+    function me() { return get(myDoc()).data; }
+    function isMember(cid) { return signedIn() && exists(myDoc()) && me().companyId == cid; }
+    function hasRole(cid, roles) { return isMember(cid) && me().role in roles; }
+    function isOwner(cid) { return hasRole(cid, ['owner']); }
+    function isOffice(cid) { return hasRole(cid, ['owner', 'office manager']); }
+    function isCleaner(cid) { return hasRole(cid, ['cleaner']); }
+    function assignedToMe() { return me().staffId in resource.data.staffIds; }
+    function onlyChanges(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+    function validRole() { return request.resource.data.role in ['owner', 'office manager', 'cleaner']; }
+
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isOwner(resource.data.companyId));
+      // Só o owner da empresa cria/muda/remove acessos, e nunca o próprio (evita se trancar fora)
+      allow create: if signedIn() && uid != request.auth.uid
+                    && isOwner(request.resource.data.companyId) && validRole();
+      allow update: if signedIn() && uid != request.auth.uid
+                    && isOwner(resource.data.companyId)
+                    && request.resource.data.companyId == resource.data.companyId && validRole();
+      allow delete: if signedIn() && uid != request.auth.uid && isOwner(resource.data.companyId);
+    }
+
+    match /companies/{cid} {
+      // A empresa em si é criada pelo script scripts/create-company.mjs (Admin SDK, ignora estas regras)
+      allow read: if isMember(cid);
+      allow update: if isOwner(cid);
+
+      match /staff/{staffId} {
+        allow read: if isOffice(cid) || (isMember(cid) && staffId == me().staffId);
+        allow create, delete: if isOwner(cid);
+        // Cada pessoa pode mudar só as próprias preferências
+        allow update: if isOwner(cid)
+                      || (isMember(cid) && staffId == me().staffId && onlyChanges(['language', 'darkMode']));
+      }
+
+      match /clients/{id} {
+        allow read, write: if isOffice(cid);
+        allow get: if isCleaner(cid);   // abrir um cliente pelo id (o do job), mas não listar todos
+      }
+      match /properties/{id} {
+        allow read, write: if isOffice(cid);
+        allow get: if isCleaner(cid);
+      }
+
+      match /jobs/{id} {
+        allow read: if isOffice(cid) || (isCleaner(cid) && assignedToMe());
+        allow create, delete: if isOffice(cid);
+        allow update: if isOffice(cid)
+                      || (isCleaner(cid) && assignedToMe() && onlyChanges(['tagId', 'tip']));
+      }
+
+      match /notes/{id} {
+        allow read: if isOffice(cid) || (isCleaner(cid) && resource.data.visibility == 'public');
+        allow write: if isOffice(cid);
+      }
+
+      match /tasks/{id} {
+        allow read, write: if isOffice(cid);
+      }
+
+      // Configurações da empresa: todos leem (a equipe precisa dos status e do dia de pagamento),
+      // só o owner altera
+      match /tags/{id} {
+        allow read: if isMember(cid);
+        allow write: if isOwner(cid);
+      }
+      match /settings/{id} {
+        allow read: if isMember(cid);
+        allow write: if isOwner(cid);
+      }
+      match /discounts/{id} {
+        allow read: if isOffice(cid);
+        allow write: if isOwner(cid);
+      }
     }
   }
 }

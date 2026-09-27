@@ -1,11 +1,11 @@
 /* Login, logout, recuperação de senha e perfil do usuário */
 import { browserLocalPersistence, browserSessionPersistence, onAuthStateChanged, sendPasswordResetEmail, setPersistence, signInWithEmailAndPassword, signOut } from 'firebase/auth';
-import { doc, getDocs, query, updateDoc, where } from 'firebase/firestore';
+import { getDoc, updateDoc } from 'firebase/firestore';
 import { showScreen, showToast } from '../components/ui.js';
 import { startLiveData, stopLiveData } from '../data/live-data.js';
 import { loadCrewData } from './crew-portal.js';
 import { exitDemo } from './demo.js';
-import { auth, db, staffCol } from '../firebase.js';
+import { auth, cdoc, useCompany, userDoc } from '../firebase.js';
 import { resetSessionState, staffAvailColor, state } from '../state.js';
 import { initials } from '../utils/format.js';
 
@@ -59,11 +59,17 @@ window.handleSignOut = function(){
   signOut(auth);
 };
 
+let pendingLoginError = null;
 onAuthStateChanged(auth, async (user)=>{
   if(user){
     state.user = user;
     showScreen(null);
-    await loadStaffProfile(user);
+    const linked = await loadStaffProfile(user);
+    if(!linked){
+      pendingLoginError = 'This account is not linked to a company, or it was deactivated. Ask your company owner.';
+      await signOut(auth);
+      return;
+    }
     if(state.staffDoc.role === 'cleaner'){
       state.crewLang = state.staffDoc.language || 'es';
       showScreen('crew');
@@ -79,23 +85,47 @@ onAuthStateChanged(auth, async (user)=>{
     stopLiveData();
     if(state.demoMode) return;
     resetSessionState();
-    showScreen('landing');
+    if(pendingLoginError){
+      showScreen('login');
+      const errBox = document.getElementById('loginError');
+      errBox.textContent = pendingLoginError;
+      errBox.style.display = 'block';
+      pendingLoginError = null;
+    }else{
+      showScreen('landing');
+    }
   }
 });
 
 window.showLoginFromLanding = function(){ showScreen('login'); };
 window.showLandingFromLogin = function(){ showScreen('landing'); };
 
+/* users/{uid} says which company this login belongs to and its role (the database rules trust only
+   that doc). The staff doc inside the company holds name, color, language... Returns false if not linked. */
 async function loadStaffProfile(user){
-  const fallback = { id:null, name:user.email, role:'team', color:'#7E98A3' };
+  // Timeout so an unreachable Firestore can't leave the screen blank forever
+  const withTimeout = p => Promise.race([p, new Promise((_, reject)=>setTimeout(()=>reject(new Error('Firestore did not respond')), 8000))]);
   try{
-    const snap = await getDocs(query(staffCol, where('email','==',user.email)));
-    state.staffDoc = snap.empty ? fallback : { id:snap.docs[0].id, ...snap.docs[0].data() };
+    const memberSnap = await withTimeout(getDoc(userDoc(user.uid)));
+    if(!memberSnap.exists()) return false;
+    const member = memberSnap.data();
+    useCompany(member.companyId);
+    let staff = {};
+    if(member.staffId){
+      const staffSnap = await withTimeout(getDoc(cdoc('staff', member.staffId)));
+      if(staffSnap.exists()) staff = staffSnap.data();
+    }
+    state.staffDoc = { name:user.email, color:'#7E98A3', ...staff, id:member.staffId || null, role:member.role };
   }catch(e){
     console.error('staff profile', e);
-    state.staffDoc = fallback;
+    return false;
   }
   applyDarkModePreference(state.staffDoc.darkMode);
+  return true;
+}
+/* Owners manage people and company settings; office managers run the day-to-day. */
+function canManage(){
+  return state.demoMode || state.staffDoc?.role === 'owner';
 }
 function renderUserChip(){
   const s = state.staffDoc;
@@ -116,9 +146,9 @@ window.toggleDarkMode = async function(isDark){
     return;
   }
   if(!state.staffDoc || !state.staffDoc.id) return;
-  try{ await updateDoc(doc(db,'staff',state.staffDoc.id), { darkMode: isDark }); }
+  try{ await updateDoc(cdoc('staff',state.staffDoc.id), { darkMode: isDark }); }
   catch(e){ console.error('dark mode save', e); }
 };
 
 
-export { applyDarkModePreference, renderUserChip };
+export { applyDarkModePreference, canManage, renderUserChip };

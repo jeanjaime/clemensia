@@ -7,7 +7,7 @@ import { findCachedJob, renderJobViewPanel } from './job-view.js';
 import { renderClientPicker, renderTagPicker } from './pickers.js';
 import { computeJobPricing } from './pricing.js';
 import { renderPetsField, renderStepperField, renderVacuumFields } from '../clients.js';
-import { db, jobsCol } from '../../firebase.js';
+import { cdoc, db, jobsCol } from '../../firebase.js';
 import { activeTagId, state } from '../../state.js';
 import { addDays, addMonths, escapeHtml, fmtMoney, fmtMoney2, fmtTime, parseISO, toISO, uid, xIcon } from '../../utils/format.js';
 
@@ -227,7 +227,7 @@ window.saveJob = async function(id){
       const propObj = state.properties.find(p=>p.id===propertyId);
       if(propObj) Object.assign(propObj, homeDetails);
     }else{
-      updateDoc(doc(db,'properties',propertyId), homeDetails).catch(e=>console.error('home details save', e));
+      updateDoc(cdoc('properties',propertyId), homeDetails).catch(e=>console.error('home details save', e));
     }
   }
 
@@ -268,7 +268,7 @@ async function updateJobFields(id, changes){
     if(j) Object.assign(j, changes);
     return;
   }
-  await updateDoc(doc(db,'jobs',id), changes);
+  await updateDoc(cdoc('jobs',id), changes);
 }
 async function deleteSeriesFrom(seriesId, fromDate){
   if(state.demoMode){
@@ -318,7 +318,7 @@ window.deleteJob = async function(id, seriesId, fromDate){
   try{
     if(wholeSeries) await deleteSeriesFrom(seriesId, fromDate);
     else if(state.demoMode) state.demoJobs = state.demoJobs.filter(j=>j.id!==id);
-    else await deleteDoc(doc(db,'jobs',id));
+    else await deleteDoc(cdoc('jobs',id));
     showToast((wholeSeries ? 'Series updated' : 'Visit deleted')+demo);
     closeJobPanel();
     refreshJobData();

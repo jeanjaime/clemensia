@@ -1,8 +1,8 @@
 /* Clientes e imóveis */
-import { addDoc, deleteDoc, doc, getDocs, orderBy, query, serverTimestamp, updateDoc, where } from 'firebase/firestore';
+import { addDoc, deleteDoc, getDocs, orderBy, query, serverTimestamp, updateDoc, where } from 'firebase/firestore';
 import { statusBadgeClient } from '../components/shared.js';
 import { closeModal, customConfirm, openModal, showToast } from '../components/ui.js';
-import { clientsCol, db, docsWithIds, jobsCol, propertiesCol } from '../firebase.js';
+import { cdoc, clientsCol, docsWithIds, jobsCol, propertiesCol } from '../firebase.js';
 import { state, tagBadge } from '../state.js';
 import { escapeHtml, fmtMoney, renderMapEmbed, uid, xIcon } from '../utils/format.js';
 
@@ -156,7 +156,7 @@ window.saveClient = async function(id){
     return;
   }
   try{
-    if(id){ await updateDoc(doc(db,'clients',id), payload); showToast('Client updated'); }
+    if(id){ await updateDoc(cdoc('clients',id), payload); showToast('Client updated'); }
     else{
       payload.createdAt = serverTimestamp();
       const ref = await addDoc(clientsCol, payload);
@@ -178,7 +178,7 @@ window.deleteClient = async function(id){
     return;
   }
   try{
-    await deleteDoc(doc(db,'clients',id));
+    await deleteDoc(cdoc('clients',id));
     closeModal();
     state.clientDetailId = null;
     showToast('Client deleted');
@@ -360,7 +360,7 @@ window.saveProperty = async function(id, clientId){
     return;
   }
   try{
-    if(id){ await updateDoc(doc(db,'properties',id), payload); showToast('Property updated'); }
+    if(id){ await updateDoc(cdoc('properties',id), payload); showToast('Property updated'); }
     else{ await addDoc(propertiesCol, payload); showToast('Property added'); }
     closeModal();
   }catch(e){ console.error(e); showToast('Could not save'); }
@@ -374,7 +374,7 @@ window.deleteProperty = async function(id){
     if(state.clientDetailId) renderClientDetail(state.clientDetailId);
     return;
   }
-  try{ await deleteDoc(doc(db,'properties',id)); closeModal(); showToast('Property deleted'); }
+  try{ await deleteDoc(cdoc('properties',id)); closeModal(); showToast('Property deleted'); }
   catch(e){ console.error(e); showToast('Could not delete'); }
 };
 

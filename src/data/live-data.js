@@ -7,7 +7,7 @@ import { renderDashboard } from '../features/dashboard.js';
 import { loadScheduleView, renderSchedulePage } from '../features/schedule/schedule.js';
 import { renderSettings } from '../features/settings.js';
 import { renderStaffPage } from '../features/staff.js';
-import { clientsCol, db, discountsCol, docsWithIds, jobsCol, propertiesCol, staffCol, tagsCol, tasksCol } from '../firebase.js';
+import { cdoc, clientsCol, db, discountsCol, docsWithIds, jobsCol, propertiesCol, staffCol, tagsCol, tasksCol } from '../firebase.js';
 import { DEFAULT_TAGS, completedTagId, state } from '../state.js';
 import { addDays, byDateThenTime, byStartTime, endOfMonth, startOfMonth, startOfWeek, toISO } from '../utils/format.js';
 
@@ -49,6 +49,7 @@ function startLiveData(){
 
   state.unsub.tags = onSnapshot(tagsCol, async snap=>{
     if(snap.empty){
+      if(state.staffDoc?.role !== 'owner') return;  // only owners may write tags
       try{
         const batch = writeBatch(db);
         DEFAULT_TAGS.forEach(t=>{ batch.set(doc(tagsCol), t); });
@@ -60,7 +61,7 @@ function startLiveData(){
     rerenderVisible('schedule', 'dashboard', 'settings');
   }, err=>console.error('tags listener', err));
 
-  state.unsub.tax = onSnapshot(doc(db,'settings','tax'), snap=>{
+  state.unsub.tax = onSnapshot(cdoc('settings','tax'), snap=>{
     const data = snap.exists() ? snap.data() : {};
     state.taxRate = Number(data.rate)||0;
     state.taxName = data.name||'';
@@ -71,7 +72,7 @@ function startLiveData(){
     rerenderVisible('settings');
   }, err=>console.error('discounts listener', err));
 
-  state.unsub.optionsMenu = onSnapshot(doc(db,'settings','optionsMenu'), snap=>{
+  state.unsub.optionsMenu = onSnapshot(cdoc('settings','optionsMenu'), snap=>{
     state.optionsMenuSettings = { ...DEFAULT_OPTIONS_MENU_SETTINGS, ...(snap.exists() ? snap.data() : {}) };
     rerenderVisible('settings');
   }, err=>console.error('options menu listener', err));

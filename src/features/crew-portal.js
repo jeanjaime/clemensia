@@ -1,9 +1,9 @@
 /* Portal da equipe de limpeza (visão do celular) */
-import { doc, getDoc, getDocs, query, updateDoc, where } from 'firebase/firestore';
+import { getDoc, getDocs, query, updateDoc, where } from 'firebase/firestore';
 import { renderNotePhotoStrip } from '../components/note-photos.js';
 import { showToast } from '../components/ui.js';
 import { renderHomeDetailsSummary } from './appointments/job-actions.js';
-import { db, docsWithIds, jobsCol, notesCol } from '../firebase.js';
+import { cdoc, docsWithIds, jobsCol, notesCol, tagsCol } from '../firebase.js';
 import { T, completedTagId, state } from '../state.js';
 import { addDays, byStartTime, escapeHtml, fmtMoney, fmtTime, parseISO, startOfWeek, toISO } from '../utils/format.js';
 
@@ -16,7 +16,7 @@ window.setCrewLanguage = async function(lang){
     return;
   }
   if(state.staffDoc && state.staffDoc.id){
-    try{ await updateDoc(doc(db,'staff',state.staffDoc.id), { language: lang }); }
+    try{ await updateDoc(cdoc('staff',state.staffDoc.id), { language: lang }); }
     catch(e){ console.error(e); }
   }
 };
@@ -41,11 +41,13 @@ async function loadCrewData(){
   }
 
   try{
-    const [todaySnap, weekSnap, paySnap] = await Promise.all([
+    const [todaySnap, weekSnap, paySnap, tagSnap] = await Promise.all([
       getDocs(query(jobsCol, where('staffIds','array-contains', staffId), where('date','==', todayISO))),
       getDocs(query(jobsCol, where('staffIds','array-contains', staffId), where('date','>=', toISO(wkStart)), where('date','<=', toISO(wkEnd)))),
-      getDoc(doc(db,'settings','payroll'))
+      getDoc(cdoc('settings','payroll')),
+      getDocs(tagsCol)  // needed to know which status means "Completed"
     ]);
+    state.tags = docsWithIds(tagSnap);
     state.crewJobsToday = docsWithIds(todaySnap).sort(byStartTime);
     state.crewTipsWeek = sumTips(docsWithIds(weekSnap));
     state.payroll = paySnap.exists() ? paySnap.data() : null;
@@ -57,7 +59,7 @@ async function loadCrewData(){
 /* Crew members don't run the admin listeners, so fetch only the clients/properties of today's jobs. */
 async function loadCrewJobRefs(){
   const fetchByIds = async (col, ids)=>{
-    const snaps = await Promise.all([...new Set(ids.filter(Boolean))].map(id=>getDoc(doc(db, col, id))));
+    const snaps = await Promise.all([...new Set(ids.filter(Boolean))].map(id=>getDoc(cdoc(col, id))));
     return snaps.filter(s=>s.exists()).map(s=>({ id:s.id, ...s.data() }));
   };
   [state.clients, state.properties] = await Promise.all([
@@ -154,7 +156,7 @@ async function updateCrewJob(jobId, changes){
     const dj = state.demoJobs.find(x=>x.id===jobId);
     if(dj) Object.assign(dj, changes);
   }else{
-    await updateDoc(doc(db,'jobs',jobId), changes);
+    await updateDoc(cdoc('jobs',jobId), changes);
   }
   const j = state.crewJobsToday.find(x=>x.id===jobId);
   if(j) Object.assign(j, changes);

@@ -1,8 +1,9 @@
 /* Configurações: status, menu de opções, impostos, descontos, folha de pagamento */
-import { addDoc, deleteDoc, doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
+import { addDoc, deleteDoc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { closeModal, customConfirm, openModal, showToast } from '../components/ui.js';
 import { DEFAULT_OPTIONS_MENU_SETTINGS, OPTIONS_MENU_ITEMS } from './appointments/job-actions.js';
-import { db, discountsCol, tagsCol } from '../firebase.js';
+import { cdoc, discountsCol, tagsCol } from '../firebase.js';
+import { canManage } from './auth.js';
 import { findTag, state } from '../state.js';
 import { escapeHtml, fmtMoney, uid, xIcon } from '../utils/format.js';
 
@@ -10,6 +11,21 @@ function renderSettings(){
   const el = document.getElementById('page-settings');
   if(!el) return;
   const enabled = state.optionsMenuSettings || DEFAULT_OPTIONS_MENU_SETTINGS;
+  const appearancePanel = `
+    <div class="panel" style="max-width:520px;margin-top:20px;">
+      <div class="panel-head"><h2>Appearance</h2></div>
+      <div class="panel-body">
+        <label style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;">
+          <span style="font-size:13.5px;color:var(--title);font-weight:600;">Dark mode</span>
+          <input type="checkbox" id="dark-mode-toggle" ${state.darkMode?'checked':''} onchange="toggleDarkMode(this.checked)" style="width:auto;">
+        </label>
+      </div>
+    </div>`;
+  // Company settings are owner-only (the database rules enforce the same); everyone keeps their own appearance
+  if(!canManage()){
+    el.innerHTML = `<h3 class="settings-category">Account</h3>${appearancePanel}`;
+    return;
+  }
   el.innerHTML = `
     <h3 class="settings-category">Scheduling</h3>
     <div class="panel" style="max-width:520px;">
@@ -94,15 +110,7 @@ function renderSettings(){
         <p style="font-size:12.5px;color:var(--secondary);margin-top:4px;">Editable business details, permissions, and integrations land in a later phase.</p>
       </div>
     </div>
-    <div class="panel" style="max-width:520px;margin-top:20px;">
-      <div class="panel-head"><h2>Appearance</h2></div>
-      <div class="panel-body">
-        <label style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;">
-          <span style="font-size:13.5px;color:var(--title);font-weight:600;">Dark mode</span>
-          <input type="checkbox" id="dark-mode-toggle" ${state.darkMode?'checked':''} onchange="toggleDarkMode(this.checked)" style="width:auto;">
-        </label>
-      </div>
-    </div>`;
+    ${appearancePanel}`;
   loadPayrollIntoSettings();
   const taxEl = document.getElementById('tax-rate-setting');
   if(taxEl) taxEl.value = state.taxRate ?? '';
@@ -120,7 +128,7 @@ window.saveOptionsMenuSettings = async function(){
     return;
   }
   try{
-    await setDoc(doc(db,'settings','optionsMenu'), payload);
+    await setDoc(cdoc('settings','optionsMenu'), payload);
     state.optionsMenuSettings = payload;
     showToast('Saved');
   }catch(e){ console.error(e); showToast('Could not save'); }
@@ -135,7 +143,7 @@ window.saveTaxRateSetting = async function(){
     return;
   }
   try{
-    await setDoc(doc(db,'settings','tax'), { rate, name });
+    await setDoc(cdoc('settings','tax'), { rate, name });
     state.taxRate = rate;
     state.taxName = name;
     showToast('Tax rate saved');
@@ -205,7 +213,7 @@ window.saveDiscountDef = async function(id){
     return;
   }
   try{
-    if(id){ await updateDoc(doc(db,'discounts',id), payload); }
+    if(id){ await updateDoc(cdoc('discounts',id), payload); }
     else{ await addDoc(discountsCol, payload); }
     closeModal();
     showToast('Saved');
@@ -219,7 +227,7 @@ window.deleteDiscountDef = async function(id){
     showToast('Discount removed (demo)');
     return;
   }
-  try{ await deleteDoc(doc(db,'discounts',id)); showToast('Discount removed'); }
+  try{ await deleteDoc(cdoc('discounts',id)); showToast('Discount removed'); }
   catch(e){ console.error(e); showToast('Could not delete'); }
 };
 
@@ -279,7 +287,7 @@ window.saveTagDef = async function(tagId){
     return;
   }
   try{
-    if(tagId){ await updateDoc(doc(db,'tags',tagId), payload); showToast('Tag updated'); }
+    if(tagId){ await updateDoc(cdoc('tags',tagId), payload); showToast('Tag updated'); }
     else{ await addDoc(tagsCol, payload); showToast('Tag added'); }
     closeModal();
   }catch(e){ console.error(e); showToast('Could not save'); }
@@ -293,7 +301,7 @@ window.deleteTagDef = async function(tagId){
     return;
   }
   try{
-    await deleteDoc(doc(db,'tags',tagId));
+    await deleteDoc(cdoc('tags',tagId));
     showToast('Tag removed');
   }catch(e){ console.error(e); showToast('Could not delete'); }
 };
@@ -308,7 +316,7 @@ async function loadPayrollIntoSettings(){
     return;
   }
   try{
-    const snap = await getDoc(doc(db,'settings','payroll'));
+    const snap = await getDoc(cdoc('settings','payroll'));
     if(snap.exists()){
       const d = snap.data();
       if(freqEl) freqEl.value = d.frequency || 'weekly';
@@ -326,7 +334,7 @@ window.savePayroll = async function(){
     return;
   }
   try{
-    await setDoc(doc(db,'settings','payroll'), { frequency, nextPayDate });
+    await setDoc(cdoc('settings','payroll'), { frequency, nextPayDate });
     showToast('Payroll info saved');
   }catch(e){ console.error(e); showToast('Could not save'); }
 };
