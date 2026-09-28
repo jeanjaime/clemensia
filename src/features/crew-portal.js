@@ -126,8 +126,8 @@ function renderCrewPortal(){
     }).join('');
   }else{
     jobsHtml = `<div class="crew-card" style="text-align:center;">
-      <div style="font-size:15px;font-weight:800;color:var(--color-title);margin-bottom:4px;">${t.noJobs}</div>
-      <div style="font-size:13px;color:var(--color-secondary);">${t.noJobsDesc}</div>
+      <div style="font-size:15px;font-weight:800;color:var(--title);margin-bottom:4px;">${t.noJobs}</div>
+      <div style="font-size:13px;color:var(--secondary);">${t.noJobsDesc}</div>
     </div>`;
   }
 
@@ -143,8 +143,8 @@ function renderCrewPortal(){
       <div class="crew-stat"><div class="csv">${fmtMoney(state.crewTipsWeek)}</div><div class="csl">${t.tipsWeek}</div></div>
     </div>
     <div class="crew-card" style="display:flex;align-items:center;justify-content:space-between;">
-      <span style="font-size:13px;color:var(--color-secondary);font-weight:700;">${t.nextPayday}</span>
-      <span style="font-size:15px;font-weight:800;color:var(--color-title);text-transform:capitalize;">${paydayLabel}</span>
+      <span style="font-size:13px;color:var(--secondary);font-weight:700;">${t.nextPayday}</span>
+      <span style="font-size:15px;font-weight:800;color:var(--title);text-transform:capitalize;">${paydayLabel}</span>
     </div>
 
     ${jobsHtml}

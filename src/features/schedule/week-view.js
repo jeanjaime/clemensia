@@ -41,7 +41,7 @@ function getJobAccentColors(j){
     return j.seriesId ? { accentColor:'#2D72D9', accentBg:'#E6EEFA' } : { accentColor:'#916B12', accentBg:'#F8EDD3' };
   }
   const tag = findTag(j.tagId);
-  return { accentColor: tag?tag.text:'var(--color-primary)', accentBg: tag?tag.bg:'var(--color-card-1)' };
+  return { accentColor: tag?tag.text:'var(--rose)', accentBg: tag?tag.bg:'var(--card)' };
 }
 function renderJobCard(j){
   const client = state.clients.find(c=>c.id===j.clientId);
@@ -55,7 +55,7 @@ function renderJobCard(j){
     <div class="jaddr">${escapeHtml(prop?(prop.label||prop.address):'')}</div>
     <div class="jmeta">
       ${crew.map(s=>`<span class="staff-dot" style="background:${staffAvailColor(s)}"></span>`).join('')}
-      <span style="font-size:11px;color:var(--color-secondary);">${escapeHtml(crewFirstNames||'Unassigned')}</span>
+      <span style="font-size:11px;color:var(--secondary);">${escapeHtml(crewFirstNames||'Unassigned')}</span>
     </div>
   </div>`;
 }

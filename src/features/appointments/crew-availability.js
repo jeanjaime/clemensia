@@ -132,7 +132,7 @@ window.openCrewSelectModal = async function(){
     <div class="modal-head"><h3>Assign crew</h3><button class="modal-close" onclick="closeModal()">${xIcon()}</button></div>
     <div class="modal-body" style="max-height:60vh;overflow-y:auto;">
       <div class="avail-summary" id="crewModalSummary">Checking availability…</div>
-      <div id="crewModalList"><p style="padding:12px;font-size:12.5px;color:var(--color-secondary);">Loading…</p></div>
+      <div id="crewModalList"><p style="padding:12px;font-size:12.5px;color:var(--secondary);">Loading…</p></div>
     </div>
     <div class="modal-foot">
       <button class="btn btn-primary" onclick="closeModal();refreshCrewAvailability();">Done</button>
@@ -154,7 +154,7 @@ function renderCrewSelectModalFromCache(){
       <div class="crew-select-name">${escapeHtml(s.name)}</div>
       ${selected ? `<svg class="crew-select-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>` : ''}
     </div>`;
-  }).join('') : `<p style="padding:12px;font-size:12.5px;color:var(--color-secondary);">No one's free for this time — try a different slot.</p>`;
+  }).join('') : `<p style="padding:12px;font-size:12.5px;color:var(--secondary);">No one's free for this time — try a different slot.</p>`;
 }
 window.toggleCrewSelectRow = function(staffId){
   const idx = state._jobFormSelectedStaff.indexOf(staffId);

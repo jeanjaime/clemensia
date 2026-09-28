@@ -29,7 +29,7 @@ function renderHomeDetailsSummary(p, lang){
   }else{
     vacuumLine = t.vacuumOurs;
   }
-  return `${line1}<br><span style="color:var(--color-secondary);">${petsLine}</span><br><span style="color:var(--color-secondary);">${vacuumLine}</span>`;
+  return `${line1}<br><span style="color:var(--secondary);">${petsLine}</span><br><span style="color:var(--secondary);">${vacuumLine}</span>`;
 }
 function actionIcon(name){
   const paths = {
@@ -121,8 +121,8 @@ window.openManageRecurring = function(id){
   openModal(`
     <div class="modal-head"><h3>Manage recurring service</h3><button class="modal-close" onclick="closeModal()">${xIcon()}</button></div>
     <div class="modal-body">
-      <p style="font-size:13px;color:var(--color-text);margin:0 0 8px;">This appointment repeats ${recurrenceLabel}.</p>
-      <p style="font-size:12px;color:var(--color-secondary);margin:0;">Stopping the series removes this visit and every future one in it. Past visits stay untouched.</p>
+      <p style="font-size:13px;color:var(--body);margin:0 0 8px;">This appointment repeats ${recurrenceLabel}.</p>
+      <p style="font-size:12px;color:var(--secondary);margin:0;">Stopping the series removes this visit and every future one in it. Past visits stay untouched.</p>
     </div>
     <div class="modal-foot">
       <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>

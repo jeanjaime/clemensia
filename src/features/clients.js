@@ -73,7 +73,7 @@ function renderClientDetail(id){
               <div class="paddr">${escapeHtml(p.label||p.address)}</div>
               <div class="pmeta">${escapeHtml(p.address||'')}${p.city?', '+escapeHtml(p.city):''}${p.bedrooms?' · '+p.bedrooms+' bd':''}${p.bathrooms?' · '+p.bathrooms+' ba':''}${p.sqft?' · '+p.sqft+' sqft':''}</div>
               <div style="margin-top:8px;"><button class="btn btn-ghost btn-sm" onclick="openPropertyModal('${p.id}','${c.id}')">Edit</button></div>
-            </div>`).join('') : `<p style="font-size:13px;color:var(--color-secondary);">No properties yet.</p>` }
+            </div>`).join('') : `<p style="font-size:13px;color:var(--secondary);">No properties yet.</p>` }
         </div>
       </div>
     </div>
@@ -90,7 +90,7 @@ async function loadClientHistory(clientId){
     body.innerHTML = jobs.length ? `<table><thead><tr><th>Date</th><th>Service</th><th>Price</th><th>Status</th></tr></thead><tbody>
       ${jobs.map(j=>`<tr onclick="openJobModal('${j.id}')">
         <td class="cell-title">${j.date}</td><td>${escapeHtml(j.serviceType||'—')}</td><td>${fmtMoney(j.price)}</td><td>${tagBadge(j.tagId)}</td>
-      </tr>`).join('')}</tbody></table>` : `<p style="font-size:13px;color:var(--color-secondary);">No jobs recorded for this client yet.</p>`;
+      </tr>`).join('')}</tbody></table>` : `<p style="font-size:13px;color:var(--secondary);">No jobs recorded for this client yet.</p>`;
   };
   if(state.demoMode){
     const jobs = state.demoJobs.filter(j=>j.clientId===clientId).sort((a,b)=>b.date.localeCompare(a.date));
@@ -100,7 +100,7 @@ async function loadClientHistory(clientId){
   try{
     render(docsWithIds(await getDocs(query(jobsCol, where('clientId','==',clientId), orderBy('date','desc')))));
   }catch(e){
-    body.innerHTML = `<p style="font-size:13px;color:var(--color-error);">Could not load history — you may need to create a Firestore index, check the browser console for a link.</p>`;
+    body.innerHTML = `<p style="font-size:13px;color:var(--error);">Could not load history — you may need to create a Firestore index, check the browser console for a link.</p>`;
   }
 }
 
