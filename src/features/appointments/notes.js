@@ -43,7 +43,7 @@ function renderNotesSection(){
       <button class="notes-tab ${tab==='customer'?'active':''}" onclick="switchNotesTab('customer')">Customer <span class="notes-tab-count">${state.customerNotes.length}</span></button>
     </div>
     <button class="btn btn-ghost btn-sm" style="width:100%;margin:10px 0;" onclick="openNewNoteForm('${tab}')">+ New note</button>
-    ${sorted.length ? sorted.map(n=>renderNoteCard(n)).join('') : `<p style="font-size:12px;color:var(--secondary);text-align:center;padding:10px 0;">No ${tab} notes yet.</p>`}
+    ${sorted.length ? sorted.map(n=>renderNoteCard(n)).join('') : `<p style="font-size:12px;color:var(--color-secondary);text-align:center;padding:10px 0;">No ${tab} notes yet.</p>`}
   </div>`;
 }
 function renderNoteCard(n){

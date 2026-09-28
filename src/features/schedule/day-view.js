@@ -98,13 +98,13 @@ window.openTeamAvailModal = function(){
   openModal(`
     <div class="modal-head"><h3>Team availability</h3><button class="modal-close" onclick="closeModal()">${xIcon()}</button></div>
     <div class="modal-body" style="max-height:60vh;overflow-y:auto;">
-      <p style="font-size:12px;color:var(--secondary);margin:0 0 4px;">${dayLabel}</p>
+      <p style="font-size:12px;color:var(--color-secondary);margin:0 0 4px;">${dayLabel}</p>
       <div class="avail-bar-legend">
         <span><span class="avail-legend-dot free"></span>Free</span>
         <span><span class="avail-legend-dot busy"></span>Booked</span>
         <span class="avail-bar-legend-note">left = morning, right = afternoon</span>
       </div>
-      ${rows || '<p style="font-size:13px;color:var(--secondary);">Add cleaners in the Staff tab first.</p>'}
+      ${rows || '<p style="font-size:13px;color:var(--color-secondary);">Add cleaners in the Staff tab first.</p>'}
     </div>
     <div class="modal-foot">
       <button class="btn btn-ghost" onclick="closeModal()">Close</button>

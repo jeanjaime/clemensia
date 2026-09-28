@@ -102,7 +102,7 @@ window.openTaskDetail = function(id){
         <label>Note</label>
         <textarea id="task-edit-note" placeholder="Any extra detail (optional)">${escapeHtml(t.note||'')}</textarea>
       </div>
-      <p style="font-size:11.5px;color:var(--secondary);margin:0;">${t.done ? 'Marked complete.' : 'Not completed yet.'}</p>
+      <p style="font-size:11.5px;color:var(--color-secondary);margin:0;">${t.done ? 'Marked complete.' : 'Not completed yet.'}</p>
     </div>
     <div class="modal-foot">
       <button class="btn btn-danger push-left" onclick="deleteTaskFromDetail('${t.id}')">Delete</button>

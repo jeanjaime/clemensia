@@ -69,7 +69,7 @@ function customConfirm(message, opts){
     _customConfirmResolve = resolve;
     openModal(`
       <div class="modal-head"><h3>${escapeHtml(opts.title||'Please confirm')}</h3><button class="modal-close" onclick="resolveCustomConfirm(false)">${xIcon()}</button></div>
-      <div class="modal-body"><p style="font-size:13.5px;color:var(--body);line-height:1.5;margin:0;white-space:pre-line;">${escapeHtml(message)}</p></div>
+      <div class="modal-body"><p style="font-size:13.5px;color:var(--color-text);line-height:1.5;margin:0;white-space:pre-line;">${escapeHtml(message)}</p></div>
       <div class="modal-foot">
         <button class="btn btn-ghost" onclick="resolveCustomConfirm(false)">${escapeHtml(opts.cancelLabel||'Cancel')}</button>
         <button class="btn ${opts.danger?'btn-danger':'btn-primary'}" onclick="resolveCustomConfirm(true)">${escapeHtml(opts.confirmLabel||'Confirm')}</button>

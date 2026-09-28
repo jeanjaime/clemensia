@@ -78,10 +78,10 @@ window.openStaffModal = function(id){
 /* App access: a staff member only gets a login when the owner creates one here.
    The login is linked to this company through users/{uid}; deleting that doc revokes access. */
 function renderLoginSection(s){
-  const box = inner => `<div class="field" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);"><label>App login</label>${inner}</div>`;
-  if(state.demoMode) return box(`<p style="font-size:12.5px;color:var(--secondary);">Logins can't be created in demo mode.</p>`);
+  const box = inner => `<div class="field" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--color-border);"><label>App login</label>${inner}</div>`;
+  if(state.demoMode) return box(`<p style="font-size:12.5px;color:var(--color-secondary);">Logins can't be created in demo mode.</p>`);
   if(s?.uid){
-    return box(`<p style="font-size:12.5px;color:var(--secondary);margin-bottom:8px;">Signs in with <strong>${escapeHtml(s.email)}</strong>. Unchecking "Active" blocks their access; checking it again restores it.</p>
+    return box(`<p style="font-size:12.5px;color:var(--color-secondary);margin-bottom:8px;">Signs in with <strong>${escapeHtml(s.email)}</strong>. Unchecking "Active" blocks their access; checking it again restores it.</p>
       <button type="button" class="btn btn-ghost btn-sm" onclick="sendStaffPasswordReset('${s.id}')">Send password reset email</button>`);
   }
   return box(`<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:400;">
@@ -89,7 +89,7 @@ function renderLoginSection(s){
     </label>
     <div id="sf-login-fields" style="display:none;margin-top:10px;">
       <input id="sf-password" type="text" placeholder="Initial password (min. 6 characters)" autocomplete="off">
-      <p style="font-size:11.5px;color:var(--secondary);margin-top:6px;">They sign in with the email above and this password. Share it with them; they can change it later with "Forgot password".</p>
+      <p style="font-size:11.5px;color:var(--color-secondary);margin-top:6px;">They sign in with the email above and this password. Share it with them; they can change it later with "Forgot password".</p>
     </div>`);
 }
 window.sendStaffPasswordReset = async function(staffId){

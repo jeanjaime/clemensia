@@ -23,7 +23,7 @@ window.openExportModal = function(){
   openModal(`
     <div class="modal-head"><h3>Export data</h3><button class="modal-close" onclick="closeModal()">${xIcon()}</button></div>
     <div class="modal-body">
-      <p style="font-size:12.5px;color:var(--secondary);margin-bottom:14px;">Downloads a CSV file you can open in Excel, Sheets, or Numbers.</p>
+      <p style="font-size:12.5px;color:var(--color-secondary);margin-bottom:14px;">Downloads a CSV file you can open in Excel, Sheets, or Numbers.</p>
       <button class="btn btn-ghost" style="width:100%;margin-bottom:8px;" onclick="exportClientsCSV()">Export Clients</button>
       <button class="btn btn-ghost" style="width:100%;margin-bottom:8px;" onclick="exportJobsCSV()">Export Appointments</button>
       <button class="btn btn-ghost" style="width:100%;" onclick="exportStaffCSV()">Export Staff</button>
@@ -84,9 +84,9 @@ window.openImportModal = function(){
   openModal(`
     <div class="modal-head"><h3>Import clients</h3><button class="modal-close" onclick="closeModal()">${xIcon()}</button></div>
     <div class="modal-body">
-      <p style="font-size:12.5px;color:var(--secondary);margin-bottom:14px;">Upload a CSV with a header row containing Name, Phone, Email, Status (Phone/Email/Status are optional).</p>
+      <p style="font-size:12.5px;color:var(--color-secondary);margin-bottom:14px;">Upload a CSV with a header row containing Name, Phone, Email, Status (Phone/Email/Status are optional).</p>
       <input type="file" accept=".csv" id="import-file-input" onchange="handleImportFileSelect(event)">
-      <div id="import-preview" style="margin-top:14px;font-size:13px;color:var(--title);"></div>
+      <div id="import-preview" style="margin-top:14px;font-size:13px;color:var(--color-title);"></div>
     </div>
     <div class="modal-foot">
       <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
