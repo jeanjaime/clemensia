@@ -16,7 +16,7 @@ function renderSettings(){
       <div class="panel-head"><h2>Appearance</h2></div>
       <div class="panel-body">
         <label style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;">
-          <span style="font-size:13.5px;color:var(--title);font-weight:600;">Dark mode</span>
+          <span style="font-size:13.5px;color:var(--color-title);font-weight:600;">Dark mode</span>
           <input type="checkbox" id="dark-mode-toggle" ${state.darkMode?'checked':''} onchange="toggleDarkMode(this.checked)" style="width:auto;">
         </label>
       </div>
@@ -33,23 +33,23 @@ function renderSettings(){
         <button class="btn btn-ghost btn-sm" onclick="openTagModal()">+ Add status</button>
       </div>
       <div class="panel-body">
-        <p style="font-size:12.5px;color:var(--secondary);margin-bottom:12px;">Color-code appointments on the schedule. Tap one to personalize it. "Active" is the default for new jobs.</p>
+        <p style="font-size:12.5px;color:var(--color-secondary);margin-bottom:12px;">Color-code appointments on the schedule. Tap one to personalize it. "Active" is the default for new jobs.</p>
         ${state.tags.length ? state.tags.map(t=>`
-          <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);cursor:pointer;" onclick="openTagModal('${t.id}')">
+          <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--color-border);cursor:pointer;" onclick="openTagModal('${t.id}')">
             <span style="width:16px;height:16px;border-radius:50%;background:${t.text};flex-shrink:0;"></span>
-            <span style="flex:1;font-size:13.5px;color:var(--title);">${escapeHtml(t.name)}</span>
+            <span style="flex:1;font-size:13.5px;color:var(--color-title);">${escapeHtml(t.name)}</span>
             <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();deleteTagDef('${t.id}')">Remove</button>
-          </div>`).join('') : `<p style="font-size:12.5px;color:var(--secondary);">Loading…</p>`}
+          </div>`).join('') : `<p style="font-size:12.5px;color:var(--color-secondary);">Loading…</p>`}
       </div>
     </div>
     <div class="panel" style="max-width:520px;margin-top:20px;">
       <div class="panel-head"><h2>Options menu</h2></div>
       <div class="panel-body">
-        <p style="font-size:12.5px;color:var(--secondary);margin-bottom:12px;">Choose which items show in an appointment's "Options" menu. Turn off anything you don't use to keep the menu short.</p>
+        <p style="font-size:12.5px;color:var(--color-secondary);margin-bottom:12px;">Choose which items show in an appointment's "Options" menu. Turn off anything you don't use to keep the menu short.</p>
         ${OPTIONS_MENU_ITEMS.map(def=>`
           <label style="display:flex;align-items:center;gap:10px;padding:7px 0;cursor:pointer;">
             <input type="checkbox" class="options-menu-check" data-key="${def.key}" ${enabled[def.key]!==false?'checked':''} style="width:auto;">
-            <span style="font-size:13px;color:var(--title);">${def.label}${def.soon?' <span style="color:var(--secondary);font-size:11px;">(not built yet)</span>':''}</span>
+            <span style="font-size:13px;color:var(--color-title);">${def.label}${def.soon?' <span style="color:var(--color-secondary);font-size:11px;">(not built yet)</span>':''}</span>
           </label>`).join('')}
         <button class="btn btn-primary btn-sm" style="margin-top:8px;" onclick="saveOptionsMenuSettings()">Save</button>
       </div>
@@ -59,7 +59,7 @@ function renderSettings(){
     <div class="panel" style="max-width:520px;">
       <div class="panel-head"><h2>Tax rate</h2></div>
       <div class="panel-body">
-        <p style="font-size:12.5px;color:var(--secondary);margin-bottom:14px;">Applied to every appointment's pricing automatically. Not editable per-appointment, so it stays consistent.</p>
+        <p style="font-size:12.5px;color:var(--color-secondary);margin-bottom:14px;">Applied to every appointment's pricing automatically. Not editable per-appointment, so it stays consistent.</p>
         <div class="row-2">
           <div class="field"><label>Tax name</label><input id="tax-name-setting" placeholder="e.g. NY Sales Tax"></div>
           <div class="field"><label>Rate (%)</label><input id="tax-rate-setting" type="number" min="0" step="0.001" placeholder="e.g. 8.875"></div>
@@ -72,13 +72,13 @@ function renderSettings(){
         <button class="btn btn-ghost btn-sm" onclick="openDiscountModal()">+ Add</button>
       </div>
       <div class="panel-body">
-        <p style="font-size:12.5px;color:var(--secondary);margin-bottom:12px;">Reusable discounts or surcharges — pick one when pricing an appointment instead of typing the amount by hand each time. Name it whatever fits (campaign, fee, promo).</p>
+        <p style="font-size:12.5px;color:var(--color-secondary);margin-bottom:12px;">Reusable discounts or surcharges — pick one when pricing an appointment instead of typing the amount by hand each time. Name it whatever fits (campaign, fee, promo).</p>
         ${state.discounts.length ? state.discounts.map(d=>`
-          <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);cursor:pointer;" onclick="openDiscountModal('${d.id}')">
-            <span style="flex:1;font-size:13.5px;color:var(--title);">${escapeHtml(d.label)}</span>
-            <span style="font-size:12px;color:${d.direction==='surcharge'?'var(--error)':'var(--success)'};">${d.type==='percent'?d.value+'%':fmtMoney(d.value)} ${d.direction==='surcharge'?'added':'off'}</span>
+          <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--color-border);cursor:pointer;" onclick="openDiscountModal('${d.id}')">
+            <span style="flex:1;font-size:13.5px;color:var(--color-title);">${escapeHtml(d.label)}</span>
+            <span style="font-size:12px;color:${d.direction==='surcharge'?'var(--color-error)':'var(--color-success)'};">${d.type==='percent'?d.value+'%':fmtMoney(d.value)} ${d.direction==='surcharge'?'added':'off'}</span>
             <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();deleteDiscountDef('${d.id}')">Remove</button>
-          </div>`).join('') : `<p style="font-size:12.5px;color:var(--secondary);">Nothing set up yet.</p>`}
+          </div>`).join('') : `<p style="font-size:12.5px;color:var(--color-secondary);">Nothing set up yet.</p>`}
       </div>
     </div>
 
@@ -86,7 +86,7 @@ function renderSettings(){
     <div class="panel" style="max-width:520px;">
       <div class="panel-head"><h2>Payroll</h2></div>
       <div class="panel-body">
-        <p style="font-size:12.5px;color:var(--secondary);margin-bottom:14px;">Shown to crew members on their Today view.</p>
+        <p style="font-size:12.5px;color:var(--color-secondary);margin-bottom:14px;">Shown to crew members on their Today view.</p>
         <div class="row-2">
           <div class="field"><label>Pay frequency</label>
             <select id="pay-freq">
@@ -107,7 +107,7 @@ function renderSettings(){
         <div class="field"><label>Business name</label><input value="Cleanzilla" disabled></div>
         <div class="field"><label>Booking email</label><input value="bookings@cleanzillacleaning.com" disabled></div>
         <div class="field"><label>Phone</label><input value="347-972-8533" disabled></div>
-        <p style="font-size:12.5px;color:var(--secondary);margin-top:4px;">Editable business details, permissions, and integrations land in a later phase.</p>
+        <p style="font-size:12.5px;color:var(--color-secondary);margin-top:4px;">Editable business details, permissions, and integrations land in a later phase.</p>
       </div>
     </div>
     ${appearancePanel}`;

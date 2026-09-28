@@ -59,7 +59,7 @@ function renderJobViewPanel(j){
     <div class="modal-head">
       <div>
         <h3>${escapeHtml(j.serviceType||'Appointment')}</h3>
-        <div style="font-size:11.5px;color:var(--secondary);margin-top:2px;">${escapeHtml(client?client.name:'')}</div>
+        <div style="font-size:11.5px;color:var(--color-secondary);margin-top:2px;">${escapeHtml(client?client.name:'')}</div>
       </div>
       <div style="display:flex;align-items:center;gap:6px;position:relative;">
         <button class="btn btn-primary btn-sm" id="jobActionsBtn" onclick="toggleJobActionsMenu()">Options</button>
@@ -77,11 +77,11 @@ function renderJobViewPanel(j){
       ${client && client.email ? `<div class="job-view-row"><span class="jv-label">Email</span><span class="jv-value">${copyable(client.email, 'Email')}</span></div>` : ''}
       <div class="job-view-row"><span class="jv-label">Address</span><span class="jv-value">${prop && prop.address ? copyable(prop.address, 'Address', prop.label||prop.address) + renderMapEmbed(prop.address) : escapeHtml(prop?(prop.label||prop.address):'—')}</span></div>
       ${prop ? `<div class="job-view-row"><span class="jv-label">Home</span><span class="jv-value">${renderHomeDetailsSummary(prop)}</span></div>` : ''}
-      <div class="job-view-row"><span class="jv-label">When</span><span class="jv-value">${dateLabel}<br>${fmtTime(j.startTime)} → ${fmtTime(j.endTime)}${durationLabel?` <span style="color:var(--secondary);">(${durationLabel})</span>`:''}</span></div>
+      <div class="job-view-row"><span class="jv-label">When</span><span class="jv-value">${dateLabel}<br>${fmtTime(j.startTime)} → ${fmtTime(j.endTime)}${durationLabel?` <span style="color:var(--color-secondary);">(${durationLabel})</span>`:''}</span></div>
       ${j.seriesId ? `<div class="job-view-row"><span class="jv-label">Repeats</span><span class="jv-value">Part of a recurring series</span></div>` : ''}
       <div class="job-view-row"><span class="jv-label">Crew</span><span class="jv-value">${crew.length ? crew.map(s=>`<span class="staff-dot" style="background:${staffAvailColor(s)}"></span> ${escapeHtml(s.name)}`).join('<br>') : 'Unassigned'}</span></div>
       <div class="job-view-row"><span class="jv-label">Pricing</span><span class="jv-value">${renderPricingBreakdown(j)}</span></div>
-      <div id="notesSectionHolder"><p style="font-size:12.5px;color:var(--secondary);padding:8px 0;">Loading notes…</p></div>
+      <div id="notesSectionHolder"><p style="font-size:12.5px;color:var(--color-secondary);padding:8px 0;">Loading notes…</p></div>
     </div>
   `);
   loadJobNotes(j).then(refreshNotesSectionUI);

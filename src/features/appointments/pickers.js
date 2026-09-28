@@ -20,7 +20,7 @@ function buildClientPickerList(filter){
     .filter(c=>!q || c.name.toLowerCase().includes(q))
     .sort((a,b)=>a.name.localeCompare(b.name));
   const currentId = document.getElementById('jf-client')?.value;
-  if(!filtered.length) return `<div style="padding:12px;font-size:12px;color:var(--secondary);">No matches</div>`;
+  if(!filtered.length) return `<div style="padding:12px;font-size:12px;color:var(--color-secondary);">No matches</div>`;
   return filtered.map(c=>`<div class="tag-opt ${c.id===currentId?'selected':''}" onclick="selectClientOption('${c.id}')">${escapeHtml(c.name)}</div>`).join('');
 }
 window.toggleClientPicker = function(){

@@ -75,7 +75,7 @@ function renderJobEditPanel(j, presetDate){
           </div>` : ''}
           <div class="pricing-row"><span>Discount</span><input type="number" id="pf-discount" min="0" value="${Math.max(0,pricing.discount)}" oninput="recalcPricingTotal()"></div>
           <div class="pricing-row"><span>Overcharge</span><input type="number" id="pf-overcharge" min="0" value="${pricing.overcharge}" oninput="recalcPricingTotal()"></div>
-          <div class="pricing-row"><span>${escapeHtml(state.taxName || 'Tax')}</span><span style="font-weight:700;color:var(--title);">${state.taxRate}%</span><input type="hidden" id="pf-tax-rate" value="${state.taxRate}"></div>
+          <div class="pricing-row"><span>${escapeHtml(state.taxName || 'Tax')}</span><span style="font-weight:700;color:var(--color-title);">${state.taxRate}%</span><input type="hidden" id="pf-tax-rate" value="${state.taxRate}"></div>
           <div class="pricing-total-row"><span>Total</span><span id="pf-total-display">${fmtMoney2(pricing.total)}</span></div>
         </div>
       </div>
@@ -91,7 +91,7 @@ function renderJobEditPanel(j, presetDate){
       <div class="field" id="jf-occ-wrap" style="display:none;">
         <label>Number of visits to create</label>
         <input id="jf-occurrences" type="number" min="1" max="52" value="12">
-      </div>` : `<p style="font-size:11.5px;color:var(--secondary);">Editing changes only this visit, not the rest of its series.</p>`}
+      </div>` : `<p style="font-size:11.5px;color:var(--color-secondary);">Editing changes only this visit, not the rest of its series.</p>`}
       <div class="field">
         <label>Home details</label>
         <div class="row-3">
@@ -102,7 +102,7 @@ function renderJobEditPanel(j, presetDate){
         <div style="margin-top:10px;">${renderPetsField(initialProp, 'jf-home')}</div>
         <div style="margin-top:10px;">${renderVacuumFields(initialProp, 'jf-home')}</div>
       </div>
-      ${j&&j.id ? `<p style="font-size:11.5px;color:var(--secondary);">Notes (appointment and customer) are managed from this appointment's detail view — close this form to add or read them.</p>` : `<p style="font-size:11.5px;color:var(--secondary);">You'll be able to add notes once this appointment is saved.</p>`}
+      ${j&&j.id ? `<p style="font-size:11.5px;color:var(--color-secondary);">Notes (appointment and customer) are managed from this appointment's detail view — close this form to add or read them.</p>` : `<p style="font-size:11.5px;color:var(--color-secondary);">You'll be able to add notes once this appointment is saved.</p>`}
     </div>
     <div class="modal-foot">
       ${j&&j.id?`<button class="btn btn-danger push-left" onclick="deleteJob('${j.id}','${j.seriesId||''}','${j.date}')">Delete</button>`:''}
@@ -289,7 +289,7 @@ function confirmDeleteJob(seriesId){
     if(!seriesId){
       openModal(`
         <div class="modal-head"><h3>Delete appointment?</h3><button class="modal-close" onclick="resolveDeleteJobChoice('cancel')">${xIcon()}</button></div>
-        <div class="modal-body"><p style="font-size:13.5px;color:var(--body);margin:0;">This cannot be undone.</p></div>
+        <div class="modal-body"><p style="font-size:13.5px;color:var(--color-text);margin:0;">This cannot be undone.</p></div>
         <div class="modal-foot">
           <button class="btn btn-ghost" onclick="resolveDeleteJobChoice('cancel')">Cancel</button>
           <button class="btn btn-danger" onclick="resolveDeleteJobChoice('this')">Delete</button>
@@ -297,7 +297,7 @@ function confirmDeleteJob(seriesId){
     }else{
       openModal(`
         <div class="modal-head"><h3>Delete recurring appointment</h3><button class="modal-close" onclick="resolveDeleteJobChoice('cancel')">${xIcon()}</button></div>
-        <div class="modal-body"><p style="font-size:13.5px;color:var(--body);margin:0;">This is part of a recurring series. What would you like to delete?</p></div>
+        <div class="modal-body"><p style="font-size:13.5px;color:var(--color-text);margin:0;">This is part of a recurring series. What would you like to delete?</p></div>
         <div class="modal-foot" style="flex-wrap:wrap;">
           <button class="btn btn-ghost" onclick="resolveDeleteJobChoice('cancel')">Cancel</button>
           <button class="btn btn-danger" onclick="resolveDeleteJobChoice('this')">Just this visit</button>
